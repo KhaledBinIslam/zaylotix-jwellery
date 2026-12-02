@@ -205,6 +205,9 @@ const icon = (k) => ICONS[k] || ICONS.box;
                 {{ t('shell.impersonating', { name: impersonating.adminName || '—' }) }}
                 <button type="button" class="zj-btn zj-btn--sm" @click="stopImpersonating">{{ t('shell.stopImpersonating') }}</button>
             </div>
+            <div v-if="shop?.is_demo" class="zj-banner is-warn" role="status" data-test="demo-banner">
+                {{ lang === 'en' ? 'Demo account — sample data, not market rates' : 'ডেমো অ্যাকাউন্ট — নমুনা তথ্য, বাজারদর নয়' }}
+            </div>
             <div v-if="showExpiry" class="zj-banner is-warn" role="status">
                 {{ t('shell.subscriptionExpiring', { days: daysLeft }) }}
             </div>

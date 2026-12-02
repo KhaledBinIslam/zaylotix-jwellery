@@ -253,6 +253,9 @@ class Shop extends Model
         // a branch billed with its parent shows the parent's expiry — the one actually enforced by isActive()
         $data['subscription_expiry'] = $this->subscriptionShop()->subscription_expiry?->toDateString();
 
+        // a demo business (zaylotix:demo:create) shows a permanent "sample data, not market rates" banner; a branch inherits it
+        $data['is_demo'] = (bool) $this->setting('demo.is_demo', false);
+
         return $data;
     }
 
