@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\App;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 /**
- * "/" has no public landing page: a signed-in shop user goes to their home, a signed-in platform
- * admin to the admin dashboard, anyone else to the login form. (A controller action rather than a
- * closure so `route:cache` can cache the whole route file.)
+ * "/": a signed-in shop user goes to their home, a signed-in platform admin to the admin dashboard, anyone else
+ * sees the public home page (App/Landing) with a sign-in card that posts to the same throttled login.store route
+ * as /login. Only the subscription-expired flash flag is passed - no counts, no business data.
+ * (A controller action rather than a closure so `route:cache` can cache the whole route file.)
  */
 class RootController extends Controller
 {
-    public function __invoke()
+    public function __invoke(Request $request)
     {
         if (Auth::guard('web')->check()) {
             return redirect()->route('app.home');
@@ -22,6 +25,8 @@ class RootController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        return redirect()->route('login');
+        return Inertia::render('App/Landing', [
+            'subscriptionExpired' => (bool) $request->session()->get('subscription_expired', false),
+        ]);
     }
 }

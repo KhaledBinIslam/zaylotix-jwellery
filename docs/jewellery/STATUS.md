@@ -87,6 +87,8 @@ by the real timestamp; `zaylotix:integrity:verify` checks the immutability trigg
 Full PHP suite after these: 1,820 passed, 12 skipped, 0 failed. Vitest: 80 passed / 97 skipped without fixtures; with fixtures
 all 177 pass (module dumps in one folder, the base `DumpInertiaPropsTest` in its own).
 
+**Public home page (2026-12-02):** guests at `/` now get `App/Landing` (Bangla/English, features, sign-in card posting to the throttled `login.store`; `/login`, `/admin*`, `/app*` send `X-Robots-Tag: noindex`) — LandingPageTest, DumpLandingPropsTest + appLandingFromControllerProps, landingClaims; not yet viewed in a browser.
+
 ## Known leftovers (not hidden)
 
 - **Not a git repository.** Nothing is recoverable via VCS. The owner should `git init` and make a first commit. I have not committed anything.

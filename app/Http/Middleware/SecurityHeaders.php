@@ -53,6 +53,11 @@ class SecurityHeaders
         // never reach this middleware in production.
         $response->headers->set('Cache-Control', 'no-store, must-revalidate');
 
+        // Only the public home page ("/") is meant for search engines; sign-in forms and the signed-in areas are not.
+        if ($request->is('login', 'admin', 'admin/*', 'app', 'app/*')) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         return $response;
     }
 
