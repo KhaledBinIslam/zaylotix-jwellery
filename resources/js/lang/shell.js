@@ -40,6 +40,13 @@ export default {
     'nav.whatsapp': { bn: 'WhatsApp', en: 'WhatsApp' },
 
     'shell.openMenu': { bn: 'মেনু খুলুন', en: 'Open menu' },
+    // one-word labels for the phone bottom tab bar (a long label wrapped onto two lines and pushed its icon out of line)
+    'nav.short.home': { bn: 'হোম', en: 'Home' },
+    'nav.short.rates': { bn: 'রেট', en: 'Rates' },
+    'nav.short.calculator': { bn: 'ক্যালকুলেটর', en: 'Calculator' },
+    'nav.short.pos': { bn: 'বিক্রি', en: 'Sell' },
+    'nav.short.items': { bn: 'স্টক', en: 'Stock' },
+    'shell.menuShort': { bn: 'মেনু', en: 'Menu' },
     'shell.closeMenu': { bn: 'মেনু বন্ধ করুন', en: 'Close menu' },
     'shell.collapse': { bn: 'মেনু ছোট করুন', en: 'Collapse menu' },
     'shell.expand': { bn: 'মেনু বড় করুন', en: 'Expand menu' },

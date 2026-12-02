@@ -9,7 +9,7 @@ const accountTypeLabel = { demo: 'Demo', trial: 'Trial', paid: 'Paid', internal:
 const accountTypeBadge = { demo: 'bg-amber-100 text-amber-700', trial: 'bg-sky-100 text-sky-700', paid: 'bg-emerald-100 text-emerald-700', internal: 'bg-gray-200 text-gray-700' };
 
 // the default view is the paying businesses; "all" is one tap away
-const accountTypeFilter = ref('paid');
+const accountTypeFilter = ref('all');
 const filteredShops = computed(() => (accountTypeFilter.value === 'all' ? props.shops : props.shops.filter((s) => s.account_type === accountTypeFilter.value)));
 
 // The recurring-revenue figure counts paid, active, MAIN businesses only. A branch bills on its own subscription

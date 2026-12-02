@@ -116,7 +116,9 @@ describe('admin: businesses', () => {
         // paid + active: 1500.00 + 1499.99 = 2,999.99 — summed in paisa, never as floats
         expect(out.html).toContain('2,999.99');
         expect(out.html).toContain('Alpha');
-        expect(out.html).not.toContain('Gamma'); // trial rows are hidden by the default "Paid" filter
+        // every account type is listed by default (a demo or trial business must never be hidden from the administrator);
+        // the revenue figure above still counts paid, active businesses only
+        expect(out.html).toContain('Gamma');
     });
 
     it('Index renders an empty list', async () => {

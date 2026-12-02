@@ -28,6 +28,8 @@ const page = usePage();
 useFlashToast(); // show the server's success / error message after every save, on every page
 const { t, lang } = useI18n();
 const { groups, mobileTabs } = useNav();
+// phone tab labels: the short one-word form when the catalogue has it, otherwise the normal menu label
+const tabLabel = (i) => { const k = `nav.short.${i.key}`; const v = t(k); return v === k ? t(i.label) : v; };
 const versionCheck = useVersionCheck();
 
 const user = computed(() => page.props.auth?.user);
@@ -225,11 +227,11 @@ const icon = (k) => ICONS[k] || ICONS.box;
         <nav class="zj-bottomnav" aria-label="Primary">
             <Link v-for="i in mobileTabs" :key="i.key" :href="i.href" :class="{ 'is-on': i.on }">
                 <svg class="zj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" v-html="icon(i.icon)" />
-                {{ t(i.label) }}
+                <span class="zj-bn-label">{{ tabLabel(i) }}</span>
             </Link>
             <button type="button" @click="drawerOpen = true">
                 <svg class="zj-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" v-html="icon('menu')" />
-                {{ t('shell.openMenu') }}
+                <span class="zj-bn-label">{{ t('shell.menuShort') }}</span>
             </button>
         </nav>
     </div>

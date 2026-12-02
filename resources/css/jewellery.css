@@ -108,8 +108,10 @@
 }
 @media (max-width: 639px) {
   .zj-bottomnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 36; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-  .zj-bottomnav a, .zj-bottomnav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 7px; font-size: 11px; font-weight: 700; color: var(--mut); background: none; border: 0; text-decoration: none; cursor: pointer; }
+  .zj-bottomnav a, .zj-bottomnav button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 8px 2px 7px; font-size: 11px; line-height: 1.25; font-weight: 700; color: var(--mut); background: none; border: 0; text-decoration: none; cursor: pointer; }
   .zj-bottomnav .is-on { color: var(--emerald); }
+  .zj-bottomnav .zj-bn-label { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+  .zj-bottomnav .zj-ico { flex: 0 0 auto; }
 }
 @media (min-width: 1024px) { .zj-only-mobile { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

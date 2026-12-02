@@ -57,7 +57,7 @@ const icon = (k) => ICONS[k] || ICONS.box;
                 <div v-if="w.sub" class="zj-stat-s">{{ widgetSub(w) }}</div>
                 <div v-if="w.trend" class="zj-stat-s" :title="trendLabel(w.trend.direction)">
                     <span aria-hidden="true">{{ trendArrow(w.trend.direction) }}</span>
-                    {{ trendLabel(w.trend.direction) }}<template v-if="w.trend.direction !== 'flat'"> {{ formatPlain(w.trend.percent.replace('-', ''), { lang }) }}%</template>
+                    {{ trendLabel(w.trend.direction) }}<template v-if="w.trend.direction !== 'flat'">{{ ' ' + formatPlain(w.trend.percent.replace('-', ''), { lang }) }}%</template>
                 </div>
             </div>
         </div>

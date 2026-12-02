@@ -1,1 +1,0 @@
-import{j as a,M as o,u as s,o as c,c as i,t as r,B as n}from"./app-QfbY5lfY.js";const u={__name:"Toast",setup(_){const{message:t,visible:e}=n();return(l,p)=>a((c(),i("div",{id:"toast",style:{display:"block"}},r(s(t)),513)),[[o,s(e)]])}};export{u as _};
