@@ -46,7 +46,7 @@ final class Halkhata
      *
      * @return list<array<string, mixed>>
      */
-    public static function dues(ReportScope $s, ?string $minDue = null, string $sort = 'amount'): array
+    public static function dues(ReportScope $s, ?string $minDue = null, string $sort = 'amount', ?string $search = null, bool $withMessages = true): array
     {
         $scoped = DuesReport::build($s);
         $whole = $s->branchId === null ? $scoped
@@ -58,7 +58,8 @@ final class Halkhata
         }
         $totals = self::merge($whole);
         $parties = Party::query()->customers()->whereIn('id', array_keys($rows))->get(['id', 'name', 'phone'])->keyBy('id');
-        $last = self::lastMessages(array_keys($rows));
+        $last = $withMessages ? self::lastMessages(array_keys($rows)) : [];
+        $needle = $search !== null ? mb_strtolower(trim($search)) : '';
         $today = new DateTimeImmutable(ReportScope::today());
         $min = $minDue !== null && $minDue !== '' ? Decimal::of($minDue) : null;
 
@@ -69,6 +70,10 @@ final class Halkhata
                 continue; // not a customer of this business (DuesReport only reads this business's lines)
             }
             if ($min !== null && Decimal::of($r['money'])->lt($min)) {
+                continue;
+            }
+            // search: name (case-insensitive substring) or phone (substring)
+            if ($needle !== '' && ! str_contains(mb_strtolower((string) $party->name), $needle) && ! str_contains((string) $party->phone, $needle)) {
                 continue;
             }
             $all = $totals[$pid] ?? $r;

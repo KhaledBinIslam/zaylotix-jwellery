@@ -165,9 +165,12 @@ class KarigarServiceTest extends KarigarTestCase
     {
         $o = $this->order();
         $this->issue($o, '10');
-        foreach ([['10.00001', '24K', 'lines.0.gross'], ['5', '22K', 'lines.0.purity_id']] as [$g, $p, $field]) {
+        // (a lower-karat piece made from the issued 24K is now allowed — see KarigarKaratChangeTest; consuming a purity
+        // that was never issued is still refused)
+        $from22 = ['source_purity_id' => $this->purityId($this->shop, '22K')];
+        foreach ([['10.00001', '24K', 'lines.0.gross', []], ['5', '22K', 'lines.0.source_purity_id', $from22]] as [$g, $p, $field, $line]) {
             try {
-                $this->receiveFinished($o, $g, $p);
+                $this->receiveFinished($o, $g, $p, null, $line);
                 $this->fail("{$g} {$p} accepted");
             } catch (ValidationException $e) {
                 $this->assertArrayHasKey($field, $e->errors());

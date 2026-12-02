@@ -64,6 +64,7 @@ const prefs = useForm({
     },
     karigar: {
         default_wastage_percent: props.settings.karigar?.default_wastage_percent ?? '',
+        number_prefix: props.settings.karigar?.number_prefix ?? '',
     },
 });
 
@@ -352,6 +353,12 @@ const err = (form, key) => form.errors[key];
                             <input v-model="prefs.karigar.default_wastage_percent" type="text" inputmode="decimal" autocomplete="off">
                             <div class="zj-hint">{{ t('settings2.karigarWastageHelp') }}</div>
                             <div v-if="err(prefs, 'karigar.default_wastage_percent')" class="zj-err">{{ err(prefs, 'karigar.default_wastage_percent') }}</div>
+                        </div>
+                        <div class="zj-field" style="max-width:340px">
+                            <label>{{ t('settings2.karigarPrefix') }}</label>
+                            <input v-model="prefs.karigar.number_prefix" maxlength="12" autocomplete="off" :placeholder="settings.karigar?.default_prefix" @input="upper(prefs.karigar, 'number_prefix')">
+                            <div class="zj-hint">{{ t('settings2.numberPrefixHelp', { def: settings.karigar?.default_prefix ?? '' }) }}</div>
+                            <div v-if="err(prefs, 'karigar.number_prefix')" class="zj-err">{{ err(prefs, 'karigar.number_prefix') }}</div>
                         </div>
                     </div>
                 </div>

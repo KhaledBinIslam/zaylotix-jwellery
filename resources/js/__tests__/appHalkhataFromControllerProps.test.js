@@ -37,7 +37,7 @@ describe.skipIf(!dir || !existsSync(join(dir || '.', 'App_Halkhata_Index.json'))
     it('the halkhata dues list (Bangla)', async () => {
         const page = load('App_Halkhata_Index');
         const html = await render(HalkhataIndex, declared(HalkhataIndex, page), page.props);
-        for (const text of ['হালখাতা ও গ্রাহক যোগাযোগ', 'রহিমা বেগম', '৳৪০,৮৪৯.৫০', 'করিম উদ্দিন', 'গ্রাম', 'মিরপুর শাখা', 'নির্বাচিতদের জন্য বার্তা তৈরি', 'কপি', 'WhatsApp Business সেটিংস']) {
+        for (const text of ['হালখাতা ও গ্রাহক যোগাযোগ', 'রহিমা বেগম', '৳৪০,৮৪৯.৫০', 'করিম উদ্দিন', 'গ্রাম', 'মিরপুর শাখা', 'নির্বাচিতদের জন্য বার্তা তৈরি', 'কপি', 'WhatsApp Business সেটিংস', 'নাম বা ফোন খুঁজুন', 'মোট ']) {
             expect(html, text).toContain(text);
         }
         expect(html).not.toContain('EAAG');

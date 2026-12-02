@@ -295,6 +295,7 @@ class NewModuleSettingsTest extends SalesTestCase
         $this->assertSame([
             'interest_method' => 'simple_on_outstanding', 'monthly_rate_percent' => '2.50', 'fixed_monthly_amount' => null,
             'day_count' => 'thirty_day_month', 'allocation' => 'interest_first', 'minimum_charge_days' => '15', 'grace_days' => '7',
+            'rounding_scale' => '2', 'rounding_mode' => 'half_up',
         ], MortgageService::defaults($shop));
         // and the stored policy is a valid library policy
         $p = \App\Support\Mortgage\InterestPolicy::fromArray($shop->setting('mortgage.default_policy'));

@@ -13,11 +13,11 @@ class GoldReceipt extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['work_order_id', 'shop_id', 'business_id', 'party_id', 'client_uuid', 'line_no', 'received_on', 'kind', 'description', 'purity_id', 'purity_code', 'fineness', 'gross_weight', 'stone_weight', 'weight', 'fine', 'item_id', 'journal_id', 'created_by'];
+    protected $fillable = ['work_order_id', 'shop_id', 'business_id', 'party_id', 'client_uuid', 'line_no', 'received_on', 'kind', 'description', 'purity_id', 'purity_code', 'fineness', 'gross_weight', 'stone_weight', 'weight', 'fine', 'source_purity_code', 'source_fineness', 'source_weight', 'item_id', 'journal_id', 'created_by'];
 
     protected function casts(): array
     {
-        return ['received_on' => 'date:Y-m-d', 'gross_weight' => 'decimal:5', 'stone_weight' => 'decimal:5', 'weight' => 'decimal:5', 'fine' => 'decimal:5', 'line_no' => 'integer'];
+        return ['received_on' => 'date:Y-m-d', 'gross_weight' => 'decimal:5', 'stone_weight' => 'decimal:5', 'weight' => 'decimal:5', 'fine' => 'decimal:5', 'source_weight' => 'decimal:5', 'line_no' => 'integer'];
     }
 
     protected static function booted(): void

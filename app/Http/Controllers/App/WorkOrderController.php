@@ -236,6 +236,9 @@ class WorkOrderController extends Controller
                 'id' => $r->id, 'date' => $r->received_on->format('Y-m-d'), 'kind' => $r->kind, 'description' => $r->description,
                 'purity' => $r->purity_code, 'gross' => WeightView::of($r->gross_weight), 'stone' => WeightView::of($r->stone_weight),
                 'weight' => WeightView::of($r->weight), 'fine' => WeightView::of($r->fine),
+                // karat change: the issued purity it was made from and that purity's weight consumed (null = same purity)
+                'source_purity' => $r->source_purity_code !== null && $r->source_purity_code !== $r->purity_code ? $r->source_purity_code : null,
+                'source_weight' => $r->source_purity_code !== null && $r->source_purity_code !== $r->purity_code ? WeightView::of($r->source_weight) : null,
                 'item_tag' => $r->item_id ? ($tags[$r->item_id] ?? null) : null,
                 'by' => $names[$r->created_by] ?? null, 'journal_number' => $journalNo($r->journal_id),
             ])->values(),

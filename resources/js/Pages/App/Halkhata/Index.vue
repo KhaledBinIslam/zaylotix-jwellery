@@ -16,6 +16,8 @@ import { renderMessage, waLink as buildWaLink } from '@/support/halkhataMessage'
  */
 const props = defineProps({
     dues: { type: Array, default: () => [] },
+    duesPage: { type: Object, default: null },
+    duesTotals: { type: Object, default: null },
     occasions: { type: Array, default: () => [] },
     templates: Object,
     customTemplates: { type: Array, default: () => [] },
@@ -34,8 +36,10 @@ const plain = (v) => formatPlain(v, { lang: lang.value });
 const isZero = (v) => !/[1-9]/.test(String(v));
 
 const tab = ref('dues');
-const f = reactive({ min_due: props.filters.min_due || '', sort: props.filters.sort || 'amount', branch: props.filters.branch ?? '' });
-const applyFilters = () => router.get(route('app.halkhata.index'), { min_due: f.min_due || undefined, sort: f.sort, branch: f.branch === '' ? undefined : f.branch }, { preserveState: true, replace: true });
+const f = reactive({ min_due: props.filters.min_due || '', sort: props.filters.sort || 'amount', branch: props.filters.branch ?? '', q: props.filters.q || '' });
+const query = (page) => ({ min_due: f.min_due || undefined, sort: f.sort, branch: f.branch === '' ? undefined : f.branch, q: f.q || undefined, page: page > 1 ? page : undefined });
+const applyFilters = () => router.get(route('app.halkhata.index'), query(1), { preserveState: true, replace: true });
+const goPage = (page) => { selected.value = []; router.get(route('app.halkhata.index'), query(page), { preserveState: true, preserveScroll: true }); };
 
 // ---- selection and the composer (one composer, used for dues and for occasions)
 const selected = ref([]);
@@ -115,6 +119,7 @@ const selectedRows = computed(() => props.dues.filter((r) => selected.value.incl
         <!-- dues -->
         <section v-if="tab === 'dues'">
             <form class="zj-card zj-card-b hk-filters" @submit.prevent="applyFilters">
+                <label>{{ t('halkhata.search') }}<input v-model="f.q" class="zj-field" type="search" maxlength="100" autocomplete="off"></label>
                 <label>{{ t('halkhata.minDue') }}<input v-model="f.min_due" class="zj-field" inputmode="decimal"></label>
                 <label>{{ t('halkhata.sort') }}
                     <select v-model="f.sort" class="zj-select"><option value="amount">{{ t('halkhata.sort.amount') }}</option><option value="age">{{ t('halkhata.sort.age') }}</option></select>
@@ -147,6 +152,12 @@ const selectedRows = computed(() => props.dues.filter((r) => selected.value.incl
                         </tr>
                     </tbody>
                 </table></div>
+                <p v-if="duesTotals" class="zj-muted hk-note">{{ t('halkhata.totals', { n: plain(String(duesTotals.count)), money: money(duesTotals.money_due) }) }}<template v-if="!isZero(duesTotals.gold_due_fine)"> · {{ grams(duesTotals.gold_due_fine) }}</template></p>
+                <nav v-if="duesPage && duesPage.last_page > 1" class="hk-actions" aria-label="pages">
+                    <button type="button" class="zj-btn zj-btn--sm" :disabled="duesPage.current_page <= 1" @click="goPage(duesPage.current_page - 1)">{{ t('halkhata.prev') }}</button>
+                    <span class="zj-muted zj-num">{{ t('halkhata.pageOf', { from: plain(String(duesPage.from)), to: plain(String(duesPage.to)), total: plain(String(duesPage.total)) }) }}</span>
+                    <button type="button" class="zj-btn zj-btn--sm" :disabled="duesPage.current_page >= duesPage.last_page" @click="goPage(duesPage.current_page + 1)">{{ t('halkhata.next') }}</button>
+                </nav>
             </template>
         </section>
 

@@ -65,6 +65,27 @@ async function cancel() {
             </div>
         </section>
 
+        <section v-if="invoice.old_gold" class="zj-card">
+            <div class="zj-card-h">{{ t('invoices.oldGold') }} · <span class="zj-num">{{ t('invoices.oldGoldNo', { number: invoice.old_gold.number }) }}</span></div>
+            <div class="zj-tablewrap">
+                <table class="zj-table">
+                    <thead><tr><th>{{ t('sales.purity') }}</th><th>{{ t('sales.gross') }}</th><th>{{ t('sales.net') }}</th><th>{{ t('sales.fine') }}</th><th class="r">{{ t('pos.rate') }}</th><th class="r">{{ t('oldgold.grossValue') }}</th><th class="r">{{ t('oldgold.deduction') }}</th><th class="r">{{ t('oldgold.value') }}</th></tr></thead>
+                    <tbody>
+                        <tr v-for="l in invoice.old_gold.lines" :key="l.id">
+                            <td>{{ l.purity_code }}<span v-if="l.description" class="zj-muted" style="display:block">{{ l.description }}</span></td>
+                            <td><WeightText :weight="l.gross" compact /></td>
+                            <td><WeightText :weight="l.net" /></td>
+                            <td><WeightText :weight="l.fine" compact /></td>
+                            <td class="r zj-num">{{ money(l.rate_per_bhori) }}</td>
+                            <td class="r zj-num">{{ money(l.gross_value) }}</td>
+                            <td class="r zj-num">−{{ money(l.deduction_amount) }}<span class="zj-muted" style="display:block">{{ t('invoices.deductionPct', { pct: plain(l.deduction_percent) }) }}</span></td>
+                            <td class="r zj-num"><b>{{ money(l.value) }}</b></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <div class="zj-grid">
             <section class="zj-card">
                 <div class="zj-card-h">{{ t('invoices.payments') }}</div>
@@ -84,6 +105,10 @@ async function cancel() {
                         <tr v-if="nonZero(invoice.round_off)"><td>{{ t('sales.roundOff') }}</td><td class="r zj-num">{{ money(invoice.round_off) }}</td></tr>
                         <tr><th>{{ t('sales.grandTotal') }}</th><th class="r zj-num">{{ money(invoice.grand_total) }}</th></tr>
                         <tr><td>{{ t('sales.paid') }}</td><td class="r zj-num">{{ money(invoice.paid_total) }}</td></tr>
+                        <template v-if="invoice.old_gold">
+                            <tr><td class="zj-muted">· {{ t('invoices.moneyPaid') }}</td><td class="r zj-num">{{ money(invoice.money_paid_total) }}</td></tr>
+                            <tr><td class="zj-muted">· {{ t('invoices.oldGoldPaid') }}</td><td class="r zj-num">{{ money(invoice.old_gold.total_value) }}</td></tr>
+                        </template>
                         <tr><th>{{ t('sales.due') }}</th><th class="r zj-num">{{ money(invoice.due_total) }}</th></tr>
                     </tbody></table>
                     <p class="zj-hint">{{ t('invoices.issuedBy', { name: invoice.created_by || '—', at: plain(invoice.created_at) }) }}</p>

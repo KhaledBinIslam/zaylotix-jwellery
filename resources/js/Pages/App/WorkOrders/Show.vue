@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import WeightInput from '@/Components/ui/WeightInput.vue';
 import WeightText from '@/Components/inventory/WeightText.vue';
@@ -22,11 +22,13 @@ const money = (v) => (v === null || v === undefined ? '—' : formatMoney(v, { s
 const plain = (v) => formatPlain(v ?? '', { lang: lang.value });
 const newUuid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 const purityLabel = (p) => (lang.value === 'en' ? p.label_en : p.label_bn) || p.code;
+// purities issued on this order: a piece may be made from one of them at a lower karat (alloy added)
+const issuedPurities = computed(() => (props.purities || []).filter((p) => (props.position?.purities || []).some((r) => r.purity === p.code)));
 const catLabel = (c) => (lang.value === 'en' ? c.name_en : c.name_bn);
 
 const open = ref('');
 const toggle = (name) => { open.value = open.value === name ? '' : name; };
-const blankLine = () => ({ kind: 'finished', purity_id: '', gross: { mode: 'gram', gram: '' }, stone: { mode: 'gram', gram: '' }, description: '', to_stock: false, category_id: '', name_bn: '' });
+const blankLine = () => ({ kind: 'finished', purity_id: '', gross: { mode: 'gram', gram: '' }, stone: { mode: 'gram', gram: '' }, description: '', to_stock: false, category_id: '', name_bn: '', source_purity_id: '' });
 
 const issue = useForm({ client_uuid: newUuid(), date: props.today, purity_id: '', weight: { mode: 'gram', gram: '' }, note: '' });
 const receive = useForm({ client_uuid: newUuid(), date: props.today, lines: [blankLine()] });
@@ -144,6 +146,8 @@ const err = (form, key) => form.errors[key] || '';
                     <label class="zj-field">{{ t('wo.kind') }}<select v-model="ln.kind"><option v-for="k in ['finished', 'scrap', 'returned_gold']" :key="k" :value="k">{{ t(`wo.kind.${k}`) }}</option></select></label>
                     <label class="zj-field">{{ t('karigar.purity') }}<select v-model="ln.purity_id"><option value="">{{ t('wo.choose') }}</option><option v-for="p in purities" :key="p.id" :value="p.id">{{ purityLabel(p) }}</option></select>
                         <span v-if="err(receive, `lines.${i}.purity_id`)" class="zj-err">{{ err(receive, `lines.${i}.purity_id`) }}</span></label>
+                    <label class="zj-field">{{ t('wo.madeFrom') }}<select v-model="ln.source_purity_id"><option value="">{{ t('wo.madeFromAuto') }}</option><option v-for="p in issuedPurities" :key="p.id" :value="p.id">{{ purityLabel(p) }}</option></select>
+                        <span v-if="err(receive, `lines.${i}.source_purity_id`)" class="zj-err">{{ err(receive, `lines.${i}.source_purity_id`) }}</span></label>
                     <WeightInput v-model="ln.gross" :label="ln.kind === 'finished' ? t('wo.gross') : t('karigar.weight')" :error="err(receive, `lines.${i}.gross`)" />
                     <WeightInput v-if="ln.kind === 'finished'" v-model="ln.stone" :label="t('wo.stone')" :error="err(receive, `lines.${i}.stone`)" />
                     <label class="zj-field">{{ t('wo.description') }}<input v-model="ln.description" maxlength="255"></label>
@@ -208,7 +212,7 @@ const err = (form, key) => form.errors[key] || '';
             <table v-else class="zj-table">
                 <thead><tr><th>{{ t('wo.date') }}</th><th>{{ t('wo.kind') }}</th><th>{{ t('karigar.purity') }}</th><th class="r">{{ t('karigar.weight') }}</th><th class="r">{{ t('karigar.fine') }}</th><th>{{ t('wo.itemTag') }}</th><th>{{ t('wo.by') }}</th><th>{{ t('wo.journal') }}</th></tr></thead>
                 <tbody><tr v-for="r in order.receipts" :key="r.id">
-                    <td class="zj-num">{{ plain(r.date) }}</td><td>{{ t(`wo.kind.${r.kind}`) }}<span v-if="r.description" class="zj-muted"> · {{ r.description }}</span></td><td>{{ r.purity }}</td>
+                    <td class="zj-num">{{ plain(r.date) }}</td><td>{{ t(`wo.kind.${r.kind}`) }}<span v-if="r.description" class="zj-muted"> · {{ r.description }}</span></td><td>{{ r.purity }}<span v-if="r.source_purity" class="zj-muted" style="display:block">{{ t('wo.fromPurity', { purity: r.source_purity }) }} <WeightText :weight="r.source_weight" compact /></span></td>
                     <td class="r"><WeightText :weight="r.weight" /></td><td class="r"><WeightText :weight="r.fine" compact /></td>
                     <td class="zj-num">{{ r.item_tag || '' }}</td><td>{{ r.by || '' }}</td><td class="zj-num">{{ r.journal_number || '' }}</td>
                 </tr></tbody>

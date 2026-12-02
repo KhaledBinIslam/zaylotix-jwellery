@@ -5,6 +5,7 @@ namespace App\Http\Controllers\App;
 use App\Http\Controllers\Controller;
 use App\Models\Shop;
 use App\Support\Activity;
+use App\Support\Karigar\KarigarService;
 use App\Support\Math\RoundingMode;
 use App\Support\Mortgage\AllocationOrder;
 use App\Support\Mortgage\DayCount;
@@ -48,7 +49,7 @@ class SettingController extends Controller
 
     private const BOOLEAN_KEYS = ['inventory.require_adjust_approval'];
 
-    private const TRIMMED_KEYS = ['inventory.tag_prefix', 'invoicing.number_prefix', 'mortgage.number_prefix', 'mortgage.agreement_text', 'mortgage.receipt_text'];
+    private const TRIMMED_KEYS = ['inventory.tag_prefix', 'invoicing.number_prefix', 'mortgage.number_prefix', 'mortgage.agreement_text', 'mortgage.receipt_text', 'karigar.number_prefix'];
 
     /** Keys whose change is money- or legal-relevant: their audit rows are marked sensitive. */
     private const SENSITIVE_PREFIXES = ['pricing.', 'oldgold.', 'mortgage.', 'karigar.', 'invoicing.', 'invoice.prefix', 'inventory.require_adjust_approval', 'rates.'];
@@ -142,6 +143,7 @@ class SettingController extends Controller
             'mortgage.number_prefix' => ['nullable', 'string', 'max:12', 'regex:/^[A-Z0-9]*$/'],
             // karigar — optional; empty = no default wastage
             'karigar.default_wastage_percent' => ['nullable', 'string', 'regex:'.self::PERCENT_UP_TO_100],
+            'karigar.number_prefix' => ['nullable', 'string', 'max:12', 'regex:/^[A-Z0-9]*$/'],
         ]);
 
         // the mortgage policy is replaced as one object (never half-merged), normalised to exact strings
@@ -247,6 +249,8 @@ class SettingController extends Controller
             ],
             'karigar' => [
                 'default_wastage_percent' => $this->str($shop->setting('karigar.default_wastage_percent')),
+                'number_prefix' => $this->str($shop->setting('karigar.number_prefix')),
+                'default_prefix' => KarigarService::DEFAULT_PREFIX,
             ],
         ];
     }

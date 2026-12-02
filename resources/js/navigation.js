@@ -78,8 +78,7 @@ export const NAV = [
             { key: 'settings', label: 'nav.settings', route: 'app.settings.edit', icon: 'settings', perm: 'settings.manage', active: 'app.settings.*' },
             { key: 'activity', label: 'nav.activity', route: 'app.activity', icon: 'history', owner: true, active: 'app.activity' },
             { key: 'whatsapp', label: 'nav.whatsapp', route: 'app.whatsappCredential.index', icon: 'chat', owner: true, active: 'app.whatsappCredential.*' },
-            // NOT listed yet: subscription renewal. Its controller exists and is tested but returns JSON for a page
-            // that has not been rebuilt; a menu entry must never lead to a blob of JSON (see docs/jewellery/STATUS.md).
+            { key: 'billing', label: 'nav.billing', route: 'app.subscriptionRenewal.index', icon: 'coins', owner: true, active: 'app.subscriptionRenewal.*' },
         ],
     },
 ];

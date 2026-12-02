@@ -28,6 +28,8 @@ return [
         'kind_invalid' => 'Choose the kind (finished jewellery, scrap or returned gold).',
         'category_required' => 'Choose a category to put the piece into stock.',
         'purity_not_issued' => 'No gold of this purity was issued on this order.',
+        'source_purity_required' => 'More than one purity was issued on this order — choose which issued gold this was made from.',
+        'purity_above_issued' => 'A piece cannot be of a higher purity than the :purity gold it was made from (alloy lowers the karat, it cannot raise it).',
         'over_received' => 'You cannot receive more :purity gold than the karigar still holds.',
         'method_invalid' => 'Choose the payment method.',
         'overpaid' => 'At most :max is still owed on this order.',

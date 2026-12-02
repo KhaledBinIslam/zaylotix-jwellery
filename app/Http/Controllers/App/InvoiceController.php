@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\InvoicePayment;
+use App\Models\OldGoldLine;
+use App\Models\OldGoldTransaction;
 use App\Models\Shop;
 use App\Models\User;
 use App\Support\Inventory\WeightView;
@@ -154,6 +156,31 @@ class InvoiceController extends Controller
                 'line_total' => $l->line_total,
             ])->values(),
             'payments' => $i->payments->map(fn (InvoicePayment $p) => ['id' => $p->id, 'method' => $p->method, 'amount' => $p->amount, 'reference' => $p->reference])->values(),
+            // paid_total = money (the payments above) + old gold taken in exchange; both from stored rows only
+            'money_paid_total' => $i->payments->reduce(fn (Decimal $c, InvoicePayment $p) => $c->add((string) $p->amount), Decimal::zero())->toScale(2),
+            'old_gold' => $this->oldGold($i),
+        ];
+    }
+
+    /** The exchange old gold attached to this invoice, from its stored snapshot (never re-valued). */
+    private function oldGold(Invoice $i): ?array
+    {
+        $t = OldGoldTransaction::withoutGlobalScopes()->where('invoice_id', $i->id)->with('lines')->first();
+        if ($t === null) {
+            return null;
+        }
+
+        return [
+            'id' => $t->id, 'number' => $t->number, 'status' => $t->status,
+            'gross_value' => $t->gross_value, 'deduction_total' => $t->deduction_total, 'total_value' => $t->total_value,
+            'lines' => $t->lines->map(fn (OldGoldLine $l) => [
+                'id' => $l->id, 'purity_code' => $l->purity_code, 'description' => $l->description,
+                'fineness' => Decimal::of((string) $l->fineness)->toString(),
+                'gross' => WeightView::of($l->gross_weight), 'stone' => WeightView::of($l->stone_weight),
+                'net' => WeightView::of($l->net_weight), 'fine' => WeightView::of($l->fine_weight),
+                'rate_per_bhori' => $l->rate_per_bhori, 'deduction_percent' => Decimal::of((string) $l->deduction_percent)->toString(),
+                'gross_value' => $l->gross_value, 'deduction_amount' => $l->deduction_amount, 'value' => $l->value,
+            ])->values(),
         ];
     }
 

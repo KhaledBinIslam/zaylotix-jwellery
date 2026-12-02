@@ -37,6 +37,9 @@ const form = useForm({
     allocation: props.defaults.allocation || '',
     minimum_charge_days: props.defaults.minimum_charge_days || '0',
     grace_days: props.defaults.grace_days || '0',
+    // interest rounding comes from the shop's saved default policy (Settings); the engine default is 2 places, half-up
+    rounding_scale: props.defaults.rounding_scale ?? '2',
+    rounding_mode: props.defaults.rounding_mode || 'half_up',
     notes: '',
     items: [blankItem()],
 });
@@ -96,6 +99,7 @@ function submit() {
                         <span v-if="form.errors.allocation" class="zj-err">{{ form.errors.allocation }}</span></label>
                     <label class="zj-field">{{ t('mortgage.minimumChargeDays') }}<input :value="form.minimum_charge_days" inputmode="numeric" @input="num('minimum_charge_days', $event)"></label>
                     <label class="zj-field">{{ t('mortgage.graceDays') }}<input :value="form.grace_days" inputmode="numeric" @input="num('grace_days', $event)"></label>
+                    <p class="zj-hint">{{ t('settings2.roundingScale') }}: <span class="zj-num">{{ form.rounding_scale }}</span> · {{ t('settings2.roundingMode') }}: {{ t(`settings2.rounding.${form.rounding_mode}`) }}</p>
                 </div>
             </section>
 

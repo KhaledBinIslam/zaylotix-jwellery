@@ -90,4 +90,34 @@ return [
     // Weights are stored as DECIMAL(16,5) grams. The bhori/ana/ratti/point unit
     // definitions are physical constants of the traditional system and live in
     // App\Support\Gold\Weight — deliberately NOT here, so there is one source of truth.
+    /*
+    | Immutability triggers, the single registry `zaylotix:integrity:verify` checks against the live database
+    | (table => trigger names). Each name is created by that table's migration on MySQL/MariaDB AND SQLite with the
+    | same name; a missing one means someone (a DB user with DDL rights) removed the database-level guard.
+    | When a migration adds or renames such a trigger, update this list in the same change.
+    */
+    'immutable_triggers' => [
+        'audit_logs' => ['audit_logs_no_update', 'audit_logs_no_delete'],
+        'journals' => ['journals_no_update', 'journals_no_delete'],
+        'journal_money_lines' => ['journal_money_lines_no_update', 'journal_money_lines_no_delete'],
+        'journal_gold_lines' => ['journal_gold_lines_no_update', 'journal_gold_lines_no_delete'],
+        'gold_rates' => ['gold_rates_guard_update', 'gold_rates_no_delete'],
+        'stock_movements' => ['stock_movements_no_update', 'stock_movements_no_delete'],
+        'invoices' => ['invoices_guard_update', 'invoices_no_delete'],
+        'invoice_lines' => ['invoice_lines_no_update', 'invoice_lines_no_delete'],
+        'invoice_payments' => ['invoice_payments_no_update', 'invoice_payments_no_delete'],
+        'old_gold_transactions' => ['old_gold_transactions_guard_update', 'old_gold_transactions_no_delete'],
+        'old_gold_lines' => ['old_gold_lines_no_update', 'old_gold_lines_no_delete'],
+        'old_gold_payments' => ['old_gold_payments_no_update', 'old_gold_payments_no_delete'],
+        'mortgages' => ['mortgages_guard_update', 'mortgages_no_delete'],
+        'mortgage_events' => ['mortgage_events_no_update', 'mortgage_events_no_delete'],
+        'mortgage_items' => ['mortgage_items_no_update', 'mortgage_items_no_delete'],
+        'work_orders' => ['work_orders_guard_update', 'work_orders_no_delete'],
+        'gold_issues' => ['gold_issues_no_update', 'gold_issues_no_delete'],
+        'gold_receipts' => ['gold_receipts_no_update', 'gold_receipts_no_delete'],
+        'karigar_wage_entries' => ['karigar_wage_entries_no_update', 'karigar_wage_entries_no_delete'],
+        'custom_orders' => ['custom_orders_guard_update', 'custom_orders_no_delete'],
+        'custom_order_payments' => ['custom_order_payments_no_update', 'custom_order_payments_no_delete'],
+        'customer_messages' => ['customer_messages_no_update', 'customer_messages_no_delete'],
+    ],
 ];

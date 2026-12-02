@@ -76,11 +76,22 @@ Legend: **DONE** = implemented and backed by a passing test or a verified run ·
 - Branch creation accepted no phone although the column is NOT NULL UNIQUE; plan and dates were unchecked.
 - A new owner's first password defaulted to a fixed value in the old form; it is now generated from the browser's secure random source and shown once.
 
+## Functional gaps closed 2026-12-02 (each with a test written first)
+
+Invoice Show/Print (A4, 80, 58 mm) show the exchange old gold from its stored snapshot and the money / old-gold split of
+`paid_total`; mortgage default rounding scale/mode reach the create form and the opened loan; karigar `number_prefix` is a
+setting (default wastage prefill already worked, now tested end-to-end); karigar karat change (24K issued → 22K made) is
+conserved on FINE grams (08_KARIGAR.md, new nullable columns on `gold_receipts`); halkhata dues are paginated (25) with name/phone
+search and exact totals; the ledger index reads balances in two grouped queries (QueryCountTest cap removed); backup list sorts
+by the real timestamp; `zaylotix:integrity:verify` checks the immutability triggers listed in `config/zaylotix.php`.
+Full PHP suite after these: 1,820 passed, 12 skipped, 0 failed. Vitest: 80 passed / 97 skipped without fixtures; with fixtures
+all 177 pass (module dumps in one folder, the base `DumpInertiaPropsTest` in its own).
+
 ## Known leftovers (not hidden)
 
 - **Not a git repository.** Nothing is recoverable via VCS. The owner should `git init` and make a first commit. I have not committed anything.
 - **No visual check in a real browser has been done.** Pages are verified by server-side rendering of the real components with real controller props (no Vue warnings, expected content present), not by looking at them. Phone and desktop layout, colours and Bangla typography are unreviewed.
-- The WhatsApp credentials and subscription-renewal controllers exist and are tested, but their pages were not rebuilt, so they are deliberately **not in the menu** (a menu entry must never lead to raw JSON).
+- Subscription renewal now has its owner-only page (`Pages/App/Settings/SubscriptionRenewal.vue`) and menu entry; a JSON request to the same route still gets JSON. The live bKash/Nagad/SSLCommerz flows are untested (no live credentials). An already-expired shop is logged out by `CheckSubscriptionActive` before it can reach this page, so online renewal only helps before expiry.
 - ~25 "Zaylotix POS" strings and some client names remain in code comments of kept files; a hygiene test is still to be written. `composer.json` still names the package `laravel/laravel`.
 - The platform "ambassador" (sales-agent commission) feature is inherited and kept; its money fields use JS numbers in the admin form. It is platform billing, not the jewellers' books, and has no jewellery-ledger role.
 - Locale-wide wording: a few server messages (e.g. the "subscription is inactive" login message) are English only.

@@ -8,6 +8,7 @@ use App\Models\Purity;
 use App\Support\Accounting\ChartOfAccountsTemplate as T;
 use App\Support\Accounting\PartyRef;
 use App\Support\Ledger\LedgerService;
+use App\Support\Ledger\PartyBalances;
 use App\Support\LedgerScreens\LedgerActions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +31,9 @@ class LedgerController extends Controller
             ->when($request->filled('q'), fn ($q) => $q->search((string) $request->string('q')))
             ->orderBy('name')->paginate(25)->withQueryString();
 
-        $parties->getCollection()->transform(fn (Party $p) => ['id' => $p->id, 'name' => $p->name, 'phone' => $p->phone] + $this->summary($p));
+        // one grouped money + one grouped gold query for the whole page (not ~3 per customer)
+        $balances = $this->ledger->partyBalancesMany($parties->getCollection()->map(fn (Party $p) => PartyRef::customer($p->id))->values()->all());
+        $parties->getCollection()->transform(fn (Party $p) => ['id' => $p->id, 'name' => $p->name, 'phone' => $p->phone] + $this->summaryOf($balances[$p->id]));
 
         return Inertia::render('App/Ledger/Index', ['parties' => $parties, 'filters' => $request->only('q')]);
     }
@@ -118,7 +121,12 @@ class LedgerController extends Controller
     /** @return array{due: string, advance: string, gold_due: list<array>, gold_deposit: list<array>} */
     private function summary(Party $p): array
     {
-        $b = $this->ledger->partyBalances(PartyRef::customer($p->id));
+        return $this->summaryOf($this->ledger->partyBalances(PartyRef::customer($p->id)));
+    }
+
+    /** @return array{due: string, advance: string, gold_due: list<array>, gold_deposit: list<array>} */
+    private function summaryOf(PartyBalances $b): array
+    {
         $goldRows = function (string $key) use ($b) {
             $ref = LedgerActions::acc($key);
             $out = [];

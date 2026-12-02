@@ -37,6 +37,24 @@ class AdminBackupTest extends TestCase
         );
     }
 
+    public function test_backup_list_is_newest_first_by_real_timestamp(): void
+    {
+        Storage::fake('local');
+        $disk = Storage::disk('local');
+        // as formatted strings "31 Dec 2025" > "02 Jan 2026" > "01 Feb 2026" — the wrong order
+        foreach (['a.sqlite' => '2026-01-02 10:00:00', 'b.sqlite' => '2025-12-31 10:00:00', 'c.sqlite' => '2026-02-01 10:00:00'] as $name => $at) {
+            $disk->put("backups/{$name}", 'x');
+            touch($disk->path("backups/{$name}"), strtotime($at.' UTC'));
+        }
+
+        $this->actingAs($this->admin(), 'admin')->get('/admin/backups')->assertOk()->assertInertia(fn ($page) => $page
+            ->has('files', 3)
+            ->where('files.0.name', 'c.sqlite')
+            ->where('files.1.name', 'a.sqlite')
+            ->where('files.2.name', 'b.sqlite')
+        );
+    }
+
     public function test_admin_can_trigger_a_backup_now(): void
     {
         // the test suite's sqlite connection is always ':memory:' (see

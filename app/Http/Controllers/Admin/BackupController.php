@@ -27,12 +27,14 @@ class BackupController extends Controller
         $disk = Storage::disk(config('backup.disk', 'local'));
         $files = collect($disk->files(self::DIR))
             ->filter(fn ($f) => str_ends_with($f, '.sql') || str_ends_with($f, '.sqlite'))
-            ->map(fn ($f) => [
-                'name' => basename($f),
-                'size' => $disk->size($f),
-                'modified_at' => date('d M Y, h:i A', $disk->lastModified($f)),
+            ->map(fn ($f) => ['f' => $f, 'ts' => $disk->lastModified($f)])
+            // newest first by the REAL timestamp (a formatted "d M Y" string does not sort by date); name breaks ties
+            ->sort(fn ($a, $b) => $b['ts'] <=> $a['ts'] ?: strcmp($a['f'], $b['f']))
+            ->map(fn ($r) => [
+                'name' => basename($r['f']),
+                'size' => $disk->size($r['f']),
+                'modified_at' => date('d M Y, h:i A', $r['ts']),
             ])
-            ->sortByDesc('modified_at')
             ->values();
 
         return Inertia::render('Admin/Backups/Index', [

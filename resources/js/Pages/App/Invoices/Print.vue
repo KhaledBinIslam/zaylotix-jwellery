@@ -82,6 +82,36 @@ function printNow() { if (typeof window !== 'undefined') window.print(); }
             </div>
         </div>
 
+        <section v-if="invoice.old_gold" class="inv-og">
+            <h3>{{ t('invoices.oldGold') }} · {{ t('invoices.oldGoldNo', { number: invoice.old_gold.number }) }}</h3>
+            <table v-if="!thermal" class="inv-lines">
+                <thead><tr><th>{{ t('sales.purity') }}</th><th>{{ t('sales.gross') }}</th><th>{{ t('sales.net') }}</th><th>{{ t('sales.fine') }}</th><th class="r">{{ t('pos.rate') }}</th><th class="r">{{ t('oldgold.grossValue') }}</th><th class="r">{{ t('oldgold.deduction') }}</th><th class="r">{{ t('oldgold.value') }}</th></tr></thead>
+                <tbody>
+                    <tr v-for="l in invoice.old_gold.lines" :key="l.id">
+                        <td>{{ l.purity_code }}<template v-if="l.description"><br><small>{{ l.description }}</small></template></td>
+                        <td>{{ grams(l.gross) }}<br><small>{{ words(l.gross) }}</small></td>
+                        <td>{{ grams(l.net) }}<br><small>{{ words(l.net) }}</small></td>
+                        <td>{{ grams(l.fine) }}</td>
+                        <td class="r">{{ money(l.rate_per_bhori) }}</td><td class="r">{{ money(l.gross_value) }}</td>
+                        <td class="r">−{{ money(l.deduction_amount) }}<br><small>{{ t('invoices.deductionPct', { pct: plain(l.deduction_percent) }) }}</small></td>
+                        <td class="r"><b>{{ money(l.value) }}</b></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div v-else class="inv-roll">
+                <div v-for="l in invoice.old_gold.lines" :key="l.id" class="inv-roll-line">
+                    <div><b>{{ l.purity_code }}</b><template v-if="l.description"> · {{ l.description }}</template></div>
+                    <div>{{ t('sales.gross') }}: {{ grams(l.gross) }} · {{ t('sales.net') }}: {{ grams(l.net) }}</div>
+                    <div>{{ t('sales.fine') }}: {{ grams(l.fine) }}</div>
+                    <div>{{ t('invoices.perBhori', { rate: money(l.rate_per_bhori) }) }}</div>
+                    <div class="row"><span>{{ t('oldgold.grossValue') }}</span><span>{{ money(l.gross_value) }}</span></div>
+                    <div class="row"><span>{{ t('invoices.deductionPct', { pct: plain(l.deduction_percent) }) }}</span><span>−{{ money(l.deduction_amount) }}</span></div>
+                    <div class="row"><b>{{ t('oldgold.value') }}</b><b>{{ money(l.value) }}</b></div>
+                </div>
+            </div>
+            <div class="row"><b>{{ t('invoices.oldGoldValue') }}</b><b>{{ money(invoice.old_gold.total_value) }}</b></div>
+        </section>
+
         <table class="inv-totals">
             <tbody>
                 <tr><td>{{ t('sales.subtotal') }}</td><td class="r">{{ money(invoice.subtotal) }}</td></tr>
@@ -90,6 +120,11 @@ function printNow() { if (typeof window !== 'undefined') window.print(); }
                 <tr v-if="nonZero(invoice.round_off)"><td>{{ t('sales.roundOff') }}</td><td class="r">{{ money(invoice.round_off) }}</td></tr>
                 <tr><th>{{ t('sales.grandTotal') }}</th><th class="r">{{ money(invoice.grand_total) }}</th></tr>
                 <tr v-for="p in invoice.payments" :key="p.id"><td>{{ t(`pos.method.${p.method}`) }}</td><td class="r">{{ money(p.amount) }}</td></tr>
+                <template v-if="invoice.old_gold">
+                    <tr><td>{{ t('invoices.oldGoldPaid') }}</td><td class="r">{{ money(invoice.old_gold.total_value) }}</td></tr>
+                    <tr><td>{{ t('invoices.moneyPaid') }}</td><td class="r">{{ money(invoice.money_paid_total) }}</td></tr>
+                    <tr><td>{{ t('sales.paid') }}</td><td class="r">{{ money(invoice.paid_total) }}</td></tr>
+                </template>
                 <tr><th>{{ t('sales.due') }}</th><th class="r">{{ money(invoice.due_total) }}</th></tr>
             </tbody>
         </table>
@@ -114,6 +149,8 @@ function printNow() { if (typeof window !== 'undefined') window.print(); }
 .inv-ids span + span::before { content: ' · '; }
 table { width: 100%; border-collapse: collapse; }
 .inv-lines th, .inv-lines td { border: 1px solid #000; padding: 3px 4px; vertical-align: top; }
+.inv-og { margin-top: 8px; }
+.inv-og h3 { font-size: 1em; margin: 4px 0; }
 .inv-totals { margin-top: 8px; }
 .inv-totals td, .inv-totals th { padding: 2px 4px; text-align: left; }
 .r { text-align: right !important; }

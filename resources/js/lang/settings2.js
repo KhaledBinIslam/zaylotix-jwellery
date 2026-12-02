@@ -52,5 +52,6 @@ export default {
 
     'settings2.karigar': { bn: 'কারিগর', en: 'Karigar' },
     'settings2.karigarWastage': { bn: 'ডিফল্ট ওয়েস্টেজ (%)', en: 'Default wastage (%)' },
-    'settings2.karigarWastageHelp': { bn: '০ থেকে ১০০, দশমিক চলবে। ফাঁকা = কোনো ডিফল্ট নেই।', en: '0 to 100, decimals allowed. Empty = no default.' },
+    'settings2.karigarPrefix': { bn: 'কারিগর অর্ডার নম্বরের শুরু', en: 'Work-order number prefix' },
+    'settings2.karigarWastageHelp':{ bn: '০ থেকে ১০০, দশমিক চলবে। ফাঁকা = কোনো ডিফল্ট নেই।', en: '0 to 100, decimals allowed. Empty = no default.' },
 };

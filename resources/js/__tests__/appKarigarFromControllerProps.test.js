@@ -43,6 +43,7 @@ describe.skipIf(!dir || !existsSync(dir))('karigar pages render with the real co
         ['App_WorkOrders_Create', WorkOrdersCreate, ['নতুন ওয়ার্ক অর্ডার', 'মজুরির ধরন', 'অনুমোদিত ওয়েস্টেজ (%)', 'কালাম কারিগর']],
         ['App_WorkOrders_Show', WorkOrdersShow, ['সোনার বালা ২ পিস', 'এখন সম্পন্ন করলে ওয়েস্টেজ', '১.০০০০% (অনুমোদিত ২%)', '৳৪,৯৫০.০০', 'স্বর্ণ ইস্যু', 'স্বর্ণ/গহনা ফেরত']],
         ['App_WorkOrders_Show_Completed', WorkOrdersShow, ['চূড়ান্ত ওয়েস্টেজ', 'সীমার বেশি', '৳১,৫০০.০০']],
+        ['App_WorkOrders_Show_KaratChange', WorkOrdersShow, ['চুড়ি ২২ক', '22K', '24K থেকে তৈরি']],
         ['App_WorkOrders_Print', WorkOrdersPrint, ['রহমান জুয়েলার্স', 'ওয়ার্ক অর্ডার / কারিগরের হিসাব', 'কারিগরের স্বাক্ষর', '৳৪,৯৫০.০০']],
     ];
     for (const [name, component, mustShow] of cases) {

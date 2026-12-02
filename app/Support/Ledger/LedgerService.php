@@ -305,6 +305,79 @@ class LedgerService
         return new PartyBalances($party, $asOf, $moneyRows, array_map(static fn (array $r): GoldBalance => $r['row'], $goldRows));
     }
 
+    /**
+     * partyBalances() for MANY parties of one type in two grouped queries (money by party+account, gold by
+     * party+account+purity), for list screens. Same rows, same order, same exact figures as calling partyBalances() for
+     * each party (proven in tests/Feature/LedgerScreens/LedgerIndexBatchTest.php).
+     *
+     * @param  list<PartyRef>  $parties  all of the same party type
+     * @return array<int, PartyBalances> keyed by party id
+     */
+    public function partyBalancesMany(array $parties, ?DateTimeImmutable $asOf = null, int|string|null $branchId = null): array
+    {
+        if ($parties === []) {
+            return [];
+        }
+        $type = $parties[0]->type;
+        $ids = [];
+        foreach ($parties as $p) {
+            if ($p->type !== $type) {
+                throw new InvalidArgumentException('partyBalancesMany() needs parties of one type.');
+            }
+            $ids[$this->partyIdForQuery($p)] = $p;
+        }
+        $rootId = (int) $this->businessRoot()->id;
+        $accounts = $this->accountRefs($rootId);
+
+        $money = DB::table('journal_money_lines as l')->join('journals as j', 'j.id', '=', 'l.journal_id')
+            ->where('l.shop_id', $rootId)->where('l.party_type', $type->value)->whereIn('l.party_id', array_keys($ids))
+            ->groupBy('l.party_id', 'l.account_id')
+            ->select('l.party_id', 'l.account_id')
+            ->selectRaw(LedgerSql::sum("CASE WHEN l.side = 'D' THEN l.amount ELSE 0 END", LedgerSql::MONEY_SCALE).' as d')
+            ->selectRaw(LedgerSql::sum("CASE WHEN l.side = 'C' THEN l.amount ELSE 0 END", LedgerSql::MONEY_SCALE).' as c');
+        $this->filterJournals($money, $rootId, $asOf, null, $branchId);
+        $moneyRows = [];
+        foreach ($money->get() as $r) {
+            $moneyRows[(int) $r->party_id][] = new TrialBalanceRow(
+                $this->accountFrom($accounts, $r->account_id),
+                LedgerSql::decimal($r->d, LedgerSql::MONEY_SCALE),
+                LedgerSql::decimal($r->c, LedgerSql::MONEY_SCALE),
+            );
+        }
+
+        $gold = DB::table('journal_gold_lines as l')->join('journals as j', 'j.id', '=', 'l.journal_id')
+            ->where('l.shop_id', $rootId)->where('l.party_type', $type->value)->whereIn('l.party_id', array_keys($ids))
+            ->groupBy('l.party_id', 'l.account_id', 'l.purity')
+            ->select('l.party_id', 'l.account_id', 'l.purity')
+            ->selectRaw(LedgerSql::sum("CASE WHEN l.direction = 'in' THEN l.weight_grams ELSE 0 END", LedgerSql::GRAMS_SCALE).' as in_w')
+            ->selectRaw(LedgerSql::sum("CASE WHEN l.direction = 'out' THEN l.weight_grams ELSE 0 END", LedgerSql::GRAMS_SCALE).' as out_w')
+            ->selectRaw(LedgerSql::sum("CASE WHEN l.direction = 'in' THEN l.fine_grams ELSE 0 END", LedgerSql::GRAMS_SCALE).' as in_f')
+            ->selectRaw(LedgerSql::sum("CASE WHEN l.direction = 'out' THEN l.fine_grams ELSE 0 END", LedgerSql::GRAMS_SCALE).' as out_f');
+        $this->filterJournals($gold, $rootId, $asOf, null, $branchId);
+        $goldRows = [];
+        foreach ($gold->get() as $r) {
+            $pid = (int) $r->party_id;
+            $account = $this->accountFrom($accounts, $r->account_id);
+            $goldRows[$pid][] = [
+                'sort' => $account->code."\x1f".$r->purity,
+                'row' => new GoldBalance($account->key().'|'.$r->purity, $account, $ids[$pid], $r->purity,
+                    LedgerSql::decimal($r->in_w, LedgerSql::GRAMS_SCALE), LedgerSql::decimal($r->out_w, LedgerSql::GRAMS_SCALE),
+                    LedgerSql::decimal($r->in_f, LedgerSql::GRAMS_SCALE), LedgerSql::decimal($r->out_f, LedgerSql::GRAMS_SCALE)),
+            ];
+        }
+
+        $out = [];
+        foreach ($ids as $pid => $ref) {
+            $m = $moneyRows[$pid] ?? [];
+            usort($m, static fn (TrialBalanceRow $a, TrialBalanceRow $b): int => strnatcmp($a->account->code, $b->account->code) ?: strnatcmp($a->account->key(), $b->account->key()));
+            $g = $goldRows[$pid] ?? [];
+            usort($g, static fn (array $a, array $b): int => strnatcmp($a['sort'], $b['sort']));
+            $out[$pid] = new PartyBalances($ref, $asOf, $m, array_map(static fn (array $r): GoldBalance => $r['row'], $g));
+        }
+
+        return $out;
+    }
+
     /** A party's chronological MONEY statement on one account, as PartyLedger::moneyStatement(). */
     public function moneyStatement(PartyRef $party, AccountRef $account, ?DateTimeImmutable $from = null, ?DateTimeImmutable $to = null, int|string|null $branchId = null): MoneyStatement
     {

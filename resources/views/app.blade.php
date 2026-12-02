@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
         <meta name="theme-color" content="#1FA463">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             // Applies an explicit light/dark CHOICE (see useTheme.js) before
             // anything paints, so reloading on a saved "dark" never flashes
             // light first. Someone who never touched the toggle gets no
@@ -43,7 +43,7 @@
              JS needed. -->
 
         <!-- Scripts -->
-        @routes
+        @routes(nonce: Vite::cspNonce())
         {{--
             Deliberately only app.js here, not the page component (the
             Breeze/Jetstream Inertia starter's usual

@@ -44,6 +44,10 @@ class DumpOldGoldPropsTest extends OldGoldTestCase
             'App_OldGold_Print_A4' => "/app/old-gold/{$buy->id}/print?paper=a4",
             'App_OldGold_Print_58' => "/app/old-gold/{$buy->id}/print?paper=58",
             'App_Pos_Index_OldGold' => '/app/pos',
+            'App_Invoices_Show_Exchange' => "/app/invoices/{$inv->id}",
+            'App_Invoices_Print_Exchange_A4' => "/app/invoices/{$inv->id}/print?paper=a4",
+            'App_Invoices_Print_Exchange_80' => "/app/invoices/{$inv->id}/print?paper=80",
+            'App_Invoices_Print_Exchange_58' => "/app/invoices/{$inv->id}/print?paper=58",
         ];
         foreach ($pages as $name => $url) {
             $this->flushSession();

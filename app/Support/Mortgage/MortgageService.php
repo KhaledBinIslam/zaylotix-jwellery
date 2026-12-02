@@ -19,6 +19,7 @@ use App\Support\Inventory\ItemInput;
 use App\Support\Inventory\ItemWeights;
 use App\Support\Ledger\LedgerService;
 use App\Support\Math\Decimal;
+use App\Support\Math\RoundingMode;
 use App\Support\Tenancy;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -153,6 +154,9 @@ final class MortgageService
             'allocation' => $d['allocation'] ?? null,
             'minimum_charge_days' => isset($d['minimum_charge_days']) ? (string) $d['minimum_charge_days'] : '0',
             'grace_days' => isset($d['grace_days']) ? (string) $d['grace_days'] : '0',
+            // rounding of interest amounts: the saved policy, else the engine's own default (2 decimals, half-up)
+            'rounding_scale' => isset($d['rounding_scale']) && preg_match('/^[0-8]$/', (string) $d['rounding_scale']) ? (string) $d['rounding_scale'] : '2',
+            'rounding_mode' => isset($d['rounding_mode']) && RoundingMode::tryFrom((string) $d['rounding_mode']) ? (string) $d['rounding_mode'] : RoundingMode::HalfUp->value,
         ];
     }
 
@@ -648,8 +652,21 @@ final class MortgageService
 
             return (int) $v;
         };
+        $scaleRaw = $input['rounding_scale'] ?? null;
+        $scale = 2;
+        if ($scaleRaw !== null && $scaleRaw !== '') {
+            if (! ((is_int($scaleRaw) || is_string($scaleRaw)) && preg_match('/^[0-8]$/', (string) $scaleRaw))) {
+                self::fail('rounding_scale', 'terms_invalid', ['reason' => 'rounding scale must be 0–8']);
+            }
+            $scale = (int) $scaleRaw;
+        }
+        $modeRaw = $input['rounding_mode'] ?? null;
+        $mode = RoundingMode::HalfUp;
+        if ($modeRaw !== null && $modeRaw !== '') {
+            $mode = RoundingMode::tryFrom((string) $modeRaw) ?? self::fail('rounding_mode', 'terms_invalid', ['reason' => 'unknown rounding mode']);
+        }
         try {
-            return new InterestPolicy($method, $day, $alloc, $rate, $fixed, $int('minimum_charge_days'), $int('grace_days'));
+            return new InterestPolicy($method, $day, $alloc, $rate, $fixed, $int('minimum_charge_days'), $int('grace_days'), roundingScale: $scale, roundingMode: $mode);
         } catch (InvalidArgumentException $e) {
             self::fail('interest_method', 'terms_invalid', ['reason' => $e->getMessage()]);
         }

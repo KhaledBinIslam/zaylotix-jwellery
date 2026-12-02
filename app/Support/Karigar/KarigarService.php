@@ -104,9 +104,11 @@ final class KarigarService
         $finishedWeight = Decimal::zero();
         $pieces = 0;
         foreach (GoldReceipt::withoutGlobalScopes()->where('work_order_id', $o->id)->orderBy('id')->get() as $r) {
-            $per[$r->purity_code] ??= $zero();
-            $per[$r->purity_code]['received_weight'] = $per[$r->purity_code]['received_weight']->add((string) $r->weight);
-            $per[$r->purity_code]['received_fine'] = $per[$r->purity_code]['received_fine']->add((string) $r->fine);
+            // a receipt reduces the purity it CONSUMED (karat change: 22K piece made from 24K reduces 24K by the piece's fine)
+            $src = $r->source_purity_code ?? $r->purity_code;
+            $per[$src] ??= $zero();
+            $per[$src]['received_weight'] = $per[$src]['received_weight']->add((string) ($r->source_weight ?? $r->weight));
+            $per[$src]['received_fine'] = $per[$src]['received_fine']->add((string) $r->fine);
             if ($r->kind === 'finished') {
                 $finished = $finished->add((string) $r->fine);
                 $finishedWeight = $finishedWeight->add((string) $r->weight);
@@ -330,18 +332,59 @@ final class KarigarService
                 $date = self::opDate($l, $input['date'] ?? null);
                 $pos = self::position($l);
                 $left = [];
+                $leftWeight = [];
                 foreach ($pos['purities'] as $p) {
                     $left[$p['purity']] = Decimal::of($p['remaining_fine']);
+                    $leftWeight[$p['purity']] = Decimal::of($p['remaining_weight']);
+                }
+                $issuedFineness = [];
+                $issuedIds = [];
+                foreach (GoldIssue::withoutGlobalScopes()->where('work_order_id', $l->id)->get() as $gi) {
+                    $issuedFineness[$gi->purity_code] ??= Decimal::of((string) $gi->fineness);
+                    $issuedIds[(int) $gi->purity_id] = $gi->purity_code;
                 }
                 foreach ($lines as $i => $ln) {
                     $code = $ln['purity']->code;
-                    if (! isset($left[$code])) {
+                    // which issued purity this line consumed: given explicitly, else its own purity, else the only one issued
+                    if ($ln['source_purity_id'] !== null) {
+                        $src = $issuedIds[$ln['source_purity_id']] ?? self::fail("lines.{$i}.source_purity_id", 'purity_not_issued');
+                    } elseif (isset($left[$code])) {
+                        $src = $code;
+                    } elseif (count($issuedFineness) === 1) {
+                        $src = array_key_first($issuedFineness);
+                    } elseif ($issuedFineness === []) {
                         self::fail("lines.{$i}.purity_id", 'purity_not_issued');
+                    } else {
+                        self::fail("lines.{$i}.source_purity_id", 'source_purity_required');
                     }
-                    $left[$code] = $left[$code]->sub($ln['w']['fine']);
-                    if ($left[$code]->isNegative()) {
-                        self::fail("lines.{$i}.gross", 'over_received', ['purity' => $code]);
+                    $srcFineness = $issuedFineness[$src];
+                    // alloy can lower the karat; nothing here can raise it (that would be refining)
+                    if (Decimal::of((string) $ln['purity']->fineness)->gt($srcFineness)) {
+                        self::fail("lines.{$i}.purity_id", 'purity_above_issued', ['purity' => $src]);
                     }
+                    $fine = Decimal::of($ln['w']['fine']);
+                    if ($fine->gt($left[$src])) {
+                        self::fail("lines.{$i}.gross", 'over_received', ['purity' => $src]);
+                    }
+                    if ($src === $code) {
+                        $srcWeight = Decimal::of($ln['w']['net']);   // unchanged rule for same-purity receipts
+                    } elseif ($fine->eq($left[$src])) {
+                        $srcWeight = $leftWeight[$src];             // the whole rest of that purity
+                    } else {
+                        // weight of the source purity holding exactly this fine; kept strictly inside what is left so a
+                        // positive fine remainder never sits on a zero weight
+                        $srcWeight = $fine->div($srcFineness, 5);
+                        $cap = $leftWeight[$src]->sub('0.00001');
+                        if ($srcWeight->gt($cap)) {
+                            $srcWeight = $cap;
+                        }
+                        if (! $srcWeight->isPositive()) {
+                            self::fail("lines.{$i}.gross", 'over_received', ['purity' => $src]);
+                        }
+                    }
+                    $left[$src] = $left[$src]->sub($fine);
+                    $leftWeight[$src] = $leftWeight[$src]->sub($srcWeight);
+                    $lines[$i]['source'] = ['code' => $src, 'fineness' => $srcFineness->toString(), 'weight' => $srcWeight->toScale(5)];
                 }
 
                 $karigar = PartyRef::karigar($l->party_id);
@@ -350,9 +393,10 @@ final class KarigarService
                 $pieces = 0;
                 foreach ($lines as $ln) {
                     $code = $ln['purity']->code;
-                    $memo = $ln['kind'];
+                    $memo = $ln['source']['code'] === $code ? $ln['kind'] : "{$ln['kind']} {$ln['source']['code']}->{$code}";
+                    // In: what came back, at ITS purity (weight + fine). Out: the FINE consumed from the issued purity.
                     $draft = $draft->goldIn(self::acc(self::KIND_ACCOUNT[$ln['kind']]), $code, $ln['w']['net'], $ln['w']['fine'], null, $memo)
-                        ->goldOut(self::acc(T::KARIGAR_GOLD), $code, $ln['w']['net'], $ln['w']['fine'], $karigar, $memo);
+                        ->goldOut(self::acc(T::KARIGAR_GOLD), $ln['source']['code'], $ln['source']['weight'], $ln['w']['fine'], $karigar, $memo);
                     if ($ln['kind'] === 'finished') {
                         $finishedWeight = $finishedWeight->add($ln['w']['net']);
                         $pieces++;
@@ -391,6 +435,7 @@ final class KarigarService
                         'client_uuid' => $uuid, 'line_no' => $n + 1, 'received_on' => $date, 'kind' => $ln['kind'], 'description' => $ln['description'],
                         'purity_id' => $ln['purity']->id, 'purity_code' => $ln['purity']->code, 'fineness' => Decimal::of((string) $ln['purity']->fineness)->toString(),
                         'gross_weight' => $ln['w']['gross'], 'stone_weight' => $ln['w']['stone'], 'weight' => $ln['w']['net'], 'fine' => $ln['w']['fine'],
+                        'source_purity_code' => $ln['source']['code'], 'source_fineness' => $ln['source']['fineness'], 'source_weight' => $ln['source']['weight'],
                         'item_id' => $itemId, 'journal_id' => (int) $journal->id, 'created_by' => $by->id,
                     ]);
                 }
@@ -593,8 +638,12 @@ final class KarigarService
                     self::fail("lines.{$i}.category_id", 'category_required');
                 }
             }
+            $srcId = $r['source_purity_id'] ?? null;
+            if ($srcId !== null && $srcId !== '' && ! (is_int($srcId) || (is_string($srcId) && ctype_digit($srcId)))) {
+                self::fail("lines.{$i}.source_purity_id", 'purity_invalid');
+            }
             $out[] = [
-                'kind' => $kind, 'purity' => $purity, 'w' => $w, 'description' => self::optionalText($r['description'] ?? null, 255),
+                'kind' => $kind, 'purity' => $purity, 'w' => $w, 'source_purity_id' => ($srcId === null || $srcId === '') ? null : (int) $srcId, 'description' => self::optionalText($r['description'] ?? null, 255),
                 'to_stock' => $toStock, 'category_id' => $category, 'name_bn' => self::optionalText($r['name_bn'] ?? null, 255),
                 'name_en' => self::optionalText($r['name_en'] ?? null, 255), 'design_no' => self::optionalText($r['design_no'] ?? null, 60),
             ];

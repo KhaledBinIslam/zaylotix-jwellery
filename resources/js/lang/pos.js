@@ -96,6 +96,12 @@ export default {
     'invoices.otherBranch': { bn: 'এই চালান অন্য শাখার — বাতিল করতে সেই শাখায় যান।', en: 'This invoice belongs to another branch — switch to it to cancel.' },
     'invoices.rateManual': { bn: 'হাতে দেওয়া রেট', en: 'manual rate' },
     'invoices.perBhori': { bn: 'প্রতি ভরি {rate}', en: '{rate} per bhori' },
+    'invoices.oldGold': { bn: 'পুরাতন স্বর্ণ (বদল)', en: 'Old gold taken (exchange)' },
+    'invoices.oldGoldNo': { bn: 'পুরাতন স্বর্ণ রসিদ {number}', en: 'Old-gold voucher {number}' },
+    'invoices.oldGoldValue': { bn: 'পুরাতন স্বর্ণের দাম', en: 'Old-gold value' },
+    'invoices.moneyPaid': { bn: 'টাকায় পরিশোধ', en: 'Paid in money' },
+    'invoices.oldGoldPaid': { bn: 'পুরাতন স্বর্ণে পরিশোধ', en: 'Paid in old gold' },
+    'invoices.deductionPct': { bn: 'খাদ বাদ {pct}%', en: 'Deduction {pct}%' },
 
     'print.invoice': { bn: 'বিক্রয় চালান', en: 'Sales invoice' },
     'print.cancelled': { bn: 'বাতিল চালান', en: 'CANCELLED invoice' },

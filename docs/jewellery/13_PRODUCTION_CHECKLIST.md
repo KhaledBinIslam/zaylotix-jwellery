@@ -87,14 +87,34 @@ both must exit 0 (verified clean on a generated dataset by `BackupRestoreDrillTe
 
 ## 6. HTTPS and headers
 
-* Terminate TLS at the web server; redirect port 80 to 443. Add `Strict-Transport-Security: max-age=31536000` at the
-  web server once HTTPS is confirmed working (the app does not send HSTS).
+* Terminate TLS at the web server; redirect port 80 to 443. Make sure the proxy forwards `X-Forwarded-Proto` and
+  that Laravel trusts it, otherwise `$request->isSecure()` is false behind the proxy.
+* **HSTS:** the app sends `Strict-Transport-Security: max-age=31536000; includeSubDomains` only when the request is
+  HTTPS **and** `APP_ENV=production` (tested in `ContentSecurityPolicyTest`). Drop `includeSubDomains` in
+  `SecurityHeaders` first if any subdomain still serves plain HTTP.
 * The app sends `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`,
   `Permissions-Policy`, `Cache-Control: no-store` on every response (verified).
-* **No Content-Security-Policy is sent.** The layout has two inline scripts (theme bootstrap and Ziggy `@routes`), so
-  a strict CSP needs per-request nonces (`Vite::useCspNonce()` plus the nonce on both inline scripts). Not changed in
-  Phase 12 because it cannot be verified without a real browser; recommended next step.
-
+* **Content-Security-Policy** (`app/Http/Middleware/SecurityHeaders.php`): a fresh 128-bit nonce per request, passed
+  to `Vite::useCspNonce()` (every `@vite` tag) and used on both inline scripts in `app.blade.php` (theme bootstrap,
+  Ziggy `@routes`). Policy:
+  `default-src 'self'; script-src 'self' 'nonce-...'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self';
+  frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`. No `unsafe-eval`, no inline script.
+  * `style-src 'unsafe-inline'` is deliberate: ~70 Vue components use static `style="..."` attributes and Inertia's
+    progress bar injects an un-nonced `<style>`; inline CSS cannot run script.
+  * Google Fonts are loaded by the layout, hence the two font origins. Self-host the fonts to drop them.
+  * In `APP_ENV=local` with `public/hot` present (Vite dev server running) its origin (+ `ws:`) is added to
+    script/style/connect. Never in any other environment.
+  * `frame-ancestors 'none'` is stricter than `X-Frame-Options: SAMEORIGIN`; nothing in the app frames itself.
+* **Rollout:** first deploy with `CSP_REPORT_ONLY=true` in `.env` (header becomes
+  `Content-Security-Policy-Report-Only`; nothing is blocked), click through POS, item labels/barcodes, every print
+  page, settings logo upload (blob preview), halkhata `wa.me` links, login/logout, admin; check the browser console
+  for CSP violations; then set it to `false` (or remove it) and `php artisan config:cache`.
+* **Not verified in a real browser** (only by feature tests on the rendered HTML/header). Reviewed by code search:
+  axios/fetch are same-origin (`connect-src 'self'`); jsbarcode renders inline SVG/canvas (no network); QR codes and
+  logo previews are `data:`/`blob:` images; `window.print()` and `wa.me` / zaylotix.com links are navigations, not
+  fetches. Uncertain: Vue's hoisted static markup with `style` attributes (covered by `unsafe-inline`), and any
+  future third-party widget/script, which will be blocked until its origin is added.
 ## 7. Dependency audit (run 2026-12-01)
 
 * `composer audit`: **No security vulnerability advisories found.**
@@ -114,7 +134,7 @@ both must exit 0 (verified clean on a generated dataset by `BackupRestoreDrillTe
 2. upload code; `composer install --no-dev --optimize-autoloader`
 3. `DB_USERNAME=zj_migrate DB_PASSWORD=... php artisan migrate --force`
 4. `php artisan config:cache && php artisan route:cache && php artisan view:cache`
-5. `php artisan zaylotix:ledger:verify && php artisan zaylotix:audit:verify`
+5. `php artisan zaylotix:ledger:verify && php artisan zaylotix:audit:verify && php artisan zaylotix:integrity:verify` (the last checks every immutability trigger listed in `config/zaylotix.php` → `immutable_triggers`)
 6. `php artisan up`
 
 ## 9. What Phase 12 did NOT verify (stated plainly)

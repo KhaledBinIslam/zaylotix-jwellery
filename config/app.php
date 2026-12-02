@@ -97,6 +97,10 @@ return [
 
     'cipher' => 'AES-256-CBC',
 
+    // true = send the CSP as Content-Security-Policy-Report-Only (first rollout: browsers log violations to the
+    // console but block nothing). Leave false in production once the console is clean. See SecurityHeaders.
+    'csp_report_only' => (bool) env('CSP_REPORT_ONLY', false),
+
     'key' => env('APP_KEY'),
 
     'previous_keys' => [

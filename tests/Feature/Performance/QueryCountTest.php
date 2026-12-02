@@ -33,11 +33,13 @@ class QueryCountTest extends SalesTestCase
     ];
 
     /**
-     * KNOWN (Phase 12 finding, not fixed here — ledger-module code): the ledger index computes each listed customer's
-     * balances with LedgerService::partyBalances() per row (~3 queries per row). It is bounded by the page size (25),
-     * not by the number of customers, so the cap below is base + 25 x 3 + slack. A batch balance query would remove it.
+     * Pages allowed a per-page cap instead of the general rule. EMPTY since 2026-12-02: the ledger index (formerly capped
+     * at 125 for ~3 queries per listed customer) now reads the page's balances with LedgerService::partyBalancesMany()
+     * (two grouped queries), so it is held to the same rule as every other page (growth <= 4, total <= 60).
+     *
+     * @var array<string, int>
      */
-    private const PER_PAGE_KNOWN = ['ledger index' => 125];
+    private const PER_PAGE_KNOWN = [];
 
     private function sale(int $i): void
     {

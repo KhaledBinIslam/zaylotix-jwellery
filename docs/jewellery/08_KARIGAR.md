@@ -10,7 +10,7 @@ tests `tests/Feature/Karigar/*`.
 |---|---|---|
 | `work_orders` | one job for one karigar (a party with `is_karigar`). Branch = `shop_id`, business = `business_id`, gapless number `WO-<branch>-000001` from `document_counters` (type `work_order`, prefix setting `karigar.number_prefix`). Snapshot: wage type `per_gram` / `per_piece` / `fixed` + value, allowed wastage %. | immutable except ONE close (open → completed / cancelled) that also stores the computed wastage, the over-limit flag and the closing journal (trigger) |
 | `gold_issues` | gold handed over, one purity per row: purity code + fineness snapshot, weight, fine (DECIMAL 16,5), journal | append-only (trigger) |
-| `gold_receipts` | what came back, per line: `finished` (optionally the stock item created for it), `scrap`, `returned_gold`; gross/stone/net/fine, journal | append-only |
+| `gold_receipts` | what came back, per line: `finished` (optionally the stock item created for it), `scrap`, `returned_gold`; gross/stone/net/fine at the line's own purity; the issued purity it was made from (`source_purity_code`, `source_fineness`) and that purity's weight consumed (`source_weight`; NULL on rows before 2026-12-02 = same purity, same weight), journal | append-only |
 | `karigar_wage_entries` | wages earned (`accrual`) and paid (`payment`) per order, journal | append-only |
 
 Children are inserted only while the order is open (a wage payment also on a completed order). `client_uuid` makes every
@@ -21,7 +21,7 @@ write idempotent (order, issue, receive batch, payment). No balance is stored: g
 | operation | gold journal | money journal |
 |---|---|---|
 | issue | In `karigar_gold`[karigar] / Out `gold_stock` (weight + fine exactly as issued) | — |
-| receive | per line In `finished_jewellery_gold` (finished) / `old_gold_stock` (scrap) / `gold_stock` (returned gold), Out `karigar_gold`[karigar] same weight + fine | wage earned on the finished pieces: Dr `inventory_valuation` / Cr `karigar_payable`[karigar]. per_gram = rate × finished NET weight, per_piece = rate × pieces, half-up to paisa |
+| receive | per line In `finished_jewellery_gold` (finished) / `old_gold_stock` (scrap) / `gold_stock` (returned gold) at the line's purity (its net weight + fine), Out `karigar_gold`[karigar] at the SOURCE purity: the same FINE, and the source weight holding that fine (same purity: the line's own weight) | wage earned on the finished pieces: Dr `inventory_valuation` / Cr `karigar_payable`[karigar]. per_gram = rate × finished NET weight, per_piece = rate × pieces, half-up to paisa |
 | complete | remaining fine per purity (issued − received) = wastage: In `wastage_gold` / Out `karigar_gold`[karigar] | fixed wage earned here: Dr `inventory_valuation` / Cr `karigar_payable` |
 | pay wage | — | Dr `karigar_payable`[karigar] / Cr cash / bank / bKash / Nagad; never more than owed on the order |
 | cancel | every issue journal reversed (gold back in stock) | — |
@@ -31,7 +31,17 @@ Matches scenario F of `tests/Unit/Accounting/ChartOfAccountsTemplateTest.php` (t
 
 ## Rules
 
-- Received gold must be of a purity issued on the order and can never exceed, per purity, the fine still with the karigar.
+- **Conservation is on FINE grams across purities.** Each received line consumes one issued purity (its source): given explicitly
+  (`source_purity_id`), else the line's own purity if issued, else the only purity issued; with several issued purities and none
+  of them the line's own, the source must be chosen. The line's fine may never exceed the fine still with the karigar in that
+  source purity. A line may be of a LOWER purity than its source (karigar adds alloy: 24K → 22K); a higher one is refused (that
+  would be refining). Alloy is not gold and is not booked anywhere; only fine gold moves. Source weight consumed = line fine ÷
+  source fineness, half-up to 0.00001 g; the last consumption of a purity takes exactly what is left; otherwise the source weight
+  is kept strictly below what is left so a fine remainder never sits on a zero weight.
+- Hand fixtures (`tests/Feature/Karigar/KarigarKaratChangeTest.php`): (A) 24K 11.000 g issued → 22K piece 12.000 g, fine
+  12 × 22/24 = 11.00000: In finished 22K 12.00000/11.00000, Out karigar 24K 11.00000/11.00000, alloy 1 g, wastage 0.
+  (B) 24K 10.000 g → 22K piece 10.909 g, fine 9.99991666… → 9.99992: Out karigar 24K 9.99992; the 0.00008 g left becomes
+  wastage at completion (0.0008 %).
 - Wastage is computed at completion as the fine gold of the order still with the karigar; % = wastage ÷ issued fine (4 decimals, display).
   Over-limit test is exact without division: `wastage × 100 > allowed % × issued`. Exactly at the limit is NOT over.
 - Over the limit is flagged (`wastage_over_limit`), never silently blocked: completion needs a `karigar.gold` user AND an explicit
@@ -50,8 +60,9 @@ Matches scenario F of `tests/Unit/Accounting/ChartOfAccountsTemplateTest.php` (t
    wastage become a karigar receivable (gold or money) instead of an expense? Currently only flagged.
 2. **Refining / scrap.** Scrap (filings, "khad") is put into `old_gold_stock` at the purity the karigar declares. Should it go to a
    separate "scrap awaiting refining" account, and how is the refiner's loss / charge booked when it is refined?
-3. **Purity change.** Received pieces must be of an issued purity (e.g. 22K issued → 22K back). Making 22K from 24K (adding alloy) is
-   not modelled; how should alloy added by the karigar and the purity conversion be booked?
+3. **Purity change.** Now modelled on fine grams (see Rules): the alloy the karigar adds is neither gold nor money in the books.
+   Still open: is alloy supplied/charged by the karigar (a money cost to book, e.g. into the wage), and should a 24K→22K job's
+   wage `per_gram` be on the finished 22K net weight (current) or on the gold issued?
 4. **Wage accounting.** Wages are capitalised into `inventory_valuation` (cost of the finished jewellery) when earned. Should they be
    expensed instead (e.g. salary-and-wages), and should the wage also be written to the stock item's `cost_price`? Advances paid
    before work is received are not allowed yet — should they be (karigar advance account)?

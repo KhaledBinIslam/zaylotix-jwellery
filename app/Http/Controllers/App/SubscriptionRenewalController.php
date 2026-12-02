@@ -7,7 +7,9 @@ use App\Models\GatewayPayment;
 use App\Models\PlatformGatewayCredential;
 use App\Support\Gateways\GatewayManager;
 use App\Support\Tenancy;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Illuminate\Support\Str;
 
 /**
@@ -28,20 +30,64 @@ use Illuminate\Support\Str;
  */
 class SubscriptionRenewalController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $shop = Tenancy::shop();
 
-        $active = PlatformGatewayCredential::where('is_active', true)->pluck('provider')->values();
+        // Only the provider KEYS of platform credentials the admin has enabled -- the credentials themselves (encrypted
+        // at rest) never leave the server; initiate() decrypts them server-side.
+        $active = PlatformGatewayCredential::where('is_active', true)->pluck('provider')
+            ->filter(fn ($p) => in_array($p, GatewayManager::providers(), true))->values();
 
-        return response()->json([
-            'plan' => $shop->plan,
-            'monthly_fee' => (float) $shop->monthly_fee,
-            'subscription_expiry' => $shop->subscription_expiry?->toDateString(),
+        // a JSON client (and the existing callers) still get the original shape; the browser gets the page
+        if ($request->wantsJson() && ! $request->header('X-Inertia')) {
+            return response()->json([
+                'plan' => $shop->plan,
+                'monthly_fee' => (float) $shop->monthly_fee,
+                'subscription_expiry' => $shop->subscription_expiry?->toDateString(),
+                'providers' => $active,
+            ]);
+        }
+
+        $today = now('Asia/Dhaka')->startOfDay();
+        $expiry = $shop->subscription_expiry;
+        $daysLeft = $expiry ? (int) $today->diffInDays($expiry->copy()->timezone('Asia/Dhaka')->startOfDay(), false) : null;
+
+        $payments = GatewayPayment::where('shop_id', $shop->id)->latest('id')->limit(30)->get()
+            ->filter(fn (GatewayPayment $p) => ($p->checkout_payload['purpose'] ?? null) === 'subscription_renewal')
+            ->take(15)
+            ->map(fn (GatewayPayment $p) => [
+                'reference' => $p->reference,
+                'provider' => $p->provider,
+                'amount' => (float) $p->amount,
+                'status' => $p->status,
+                'created_at' => $p->created_at?->timezone('Asia/Dhaka')->format('Y-m-d H:i'),
+            ])->values();
+
+        // Returning from the gateway (GatewayWebhookController::callback): only a reference that belongs to THIS shop
+        // is handed to the page to poll; anything else is ignored.
+        $returned = null;
+        $ref = $request->query('gateway_reference');
+        if (is_string($ref) && $ref !== '') {
+            $hit = GatewayPayment::where('shop_id', $shop->id)->where('reference', $ref)->first();
+            if ($hit) {
+                $returned = ['reference' => $hit->reference, 'status' => $hit->status, 'provider' => $hit->provider];
+            }
+        }
+
+        return Inertia::render('App/Settings/SubscriptionRenewal', [
+            'subscription' => [
+                'plan' => $shop->plan,
+                'monthly_fee' => (float) $shop->monthly_fee,
+                'expiry' => $expiry?->toDateString(),
+                'days_left' => $daysLeft,
+                'active' => $shop->isActive(),
+            ],
             'providers' => $active,
+            'payments' => $payments,
+            'returned' => $returned,
         ]);
     }
-
     public function initiate(string $provider)
     {
         if (! in_array($provider, GatewayManager::providers(), true)) {

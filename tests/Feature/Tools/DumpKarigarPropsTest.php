@@ -35,6 +35,10 @@ class DumpKarigarPropsTest extends KarigarTestCase
         $this->issue($done, '10');
         $this->receiveFinished($done, '9');
         $this->op('complete', $done, ['date' => '2026-05-21', 'accept_over_limit' => true]);
+        // karat change: 11 g 24K issued, a 12 g 22K piece (fine 11) made with alloy
+        $karat = $this->order(['description' => 'চুড়ি ২২ক'], null, null, $this->makeKarigar($this->shop, ['name' => 'রফিক কারিগর']));   // own karigar: keeps the other pages' totals
+        $this->issue($karat, '11');
+        $this->receiveFinished($karat, '12', '22K');
         Tenancy::clear();
 
         $pages = [
@@ -44,6 +48,7 @@ class DumpKarigarPropsTest extends KarigarTestCase
             'App_WorkOrders_Create' => '/app/work-orders/create',
             'App_WorkOrders_Show' => "/app/work-orders/{$open->id}",
             'App_WorkOrders_Show_Completed' => "/app/work-orders/{$done->id}",
+            'App_WorkOrders_Show_KaratChange' => "/app/work-orders/{$karat->id}",
             'App_WorkOrders_Print' => "/app/work-orders/{$open->id}/print",
         ];
         foreach ($pages as $name => $url) {

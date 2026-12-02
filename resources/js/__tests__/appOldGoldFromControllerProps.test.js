@@ -13,6 +13,8 @@ import OldGoldCreate from '@/Pages/App/OldGold/Create.vue';
 import OldGoldShow from '@/Pages/App/OldGold/Show.vue';
 import OldGoldPrint from '@/Pages/App/OldGold/Print.vue';
 import PosIndex from '@/Pages/App/Pos/Index.vue';
+import InvoiceShow from '@/Pages/App/Invoices/Show.vue';
+import InvoicePrint from '@/Pages/App/Invoices/Print.vue';
 
 vi.mock('@inertiajs/vue3', () => import('./support/inertiaMock.js'));
 
@@ -44,6 +46,10 @@ describe.skipIf(!dir || !existsSync(join(dir || '.', 'App_OldGold_Index.json')))
         ['App_OldGold_Print_A4', OldGoldPrint, ['রহমান জুয়েলার্স', 'তাঁতীবাজার, ঢাকা', 'পুরাতন স্বর্ণ ক্রয় রসিদ', '৳১,৫৭,৬৪৪.৬১', 'গ্রাহকের স্বাক্ষর']],
         ['App_OldGold_Print_58', OldGoldPrint, ['21K', '৳১,০৬,৪০০.০০']],
         ['App_Pos_Index_OldGold', PosIndex, ['পুরাতন স্বর্ণ বদল', 'দোকানের খাদ বাদ: 5%']],
+        ['App_Invoices_Show_Exchange', InvoiceShow, ['পুরাতন স্বর্ণ (বদল)', '21K', '৳১,০৬,৪০০.০০', 'টাকায় পরিশোধ', '৳১৩,১০০.০০', 'পুরাতন স্বর্ণে পরিশোধ', '৳১,১৯,৫০০.০০']],
+        ['App_Invoices_Print_Exchange_A4', InvoicePrint, ['পুরাতন স্বর্ণ (বদল)', '21K', '৳১,০৬,৪০০.০০', 'পুরাতন স্বর্ণে পরিশোধ', '৳১৩,১০০.০০']],
+        ['App_Invoices_Print_Exchange_80', InvoicePrint, ['পুরাতন স্বর্ণ (বদল)', '৳১,০৬,৪০০.০০', 'টাকায় পরিশোধ']],
+        ['App_Invoices_Print_Exchange_58', InvoicePrint, ['পুরাতন স্বর্ণ (বদল)', '৳১,০৬,৪০০.০০', 'টাকায় পরিশোধ']],
     ];
     for (const [name, component, mustShow] of cases) {
         it(name, async () => {
