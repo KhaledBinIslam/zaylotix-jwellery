@@ -1,0 +1,809 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* 2026-11 reskin (Khaled's landing-page guideline, carried into the app):
+     the green-tinted neutral ramp becomes the landing's warm off-white/
+     neutral family, text goes neutral ink, and the accents land on their
+     purposes — green #20A36A for money/success, orange for POS/checkout
+     (kept at the existing contrast-safe depth: the brief's lighter #FF8A36
+     fails white-text contrast on buttons, so it lives in the soft tint
+     instead), blue #4285E8 for inventory/info, purple #7138E8 strictly as
+     the brand accent. Every page reads these tokens, so this block IS the
+     app-wide reskin — no per-page edits. */
+  --bg: #FAFAF7;
+  --bg2: #F1F2F4;
+  --panel: #FFFFFF;
+  --panel2: #F6F6F8;
+  --ink: #202124;
+  --tx: #202124;
+  --mut: #5F6168;
+  /* Was #93A99A (~2.9:1 on white, below readable text contrast) — Khaled's
+     explicit call: quiet/secondary text (stat sub-labels, timestamps,
+     hints) still needs to be clearly legible, not just visually "quiet".
+     This neutral clears ~4.5:1 on --panel while staying lighter-weight
+     than --mut's own contrast, so the two-tier hierarchy (mut = secondary
+     body, dim = tertiary hint) still reads, just no longer illegibly faint. */
+  --dim: #6B6E76;
+  --line: #E6E6E9;
+  --line2: #D4D4DA;
+  /* Zaylotix Jewellery ERP brand: Emerald #1FA463 + Orange #F26A1B.
+     --green/--gold are the historical token names every component already reads;
+     --emerald/--orange are the product-brand names new jewellery screens should use.
+     NOTE: "--gold" is the brand ORANGE, not a metal colour — never use it to mean
+     "gold (the metal)"; gold-rate UI gets its own token when that module is built. */
+  --emerald: #1FA463;
+  --orange: #F26A1B;
+  --green: #1FA463;
+  --green2: #188756;
+  --greenSoft: #E3F5EC;
+  --gold: #F26A1B;
+  --gold2: #D9560D;
+  --goldSoft: #FFEEE0;
+  --mint: #1FA463;
+  --rose: #E5484D;
+  --roseSoft: #FBE3E4;
+  --sky: #4285E8;
+  --skySoft: #E8F0FD;
+  --purple: #7138E8;
+  --purpleSoft: #EFE6FD;
+  --wa: #25D366;
+
+  /* Admin backoffice's own identity (Phase 10, Khaled's explicit call:
+     keep it SEPARATE from the shop-facing green/gold brand, but give it a
+     real, deliberate premium palette instead of a flat single hex). A
+     more vivid, modern indigo than the old flat --purple — same family,
+     so "still Zaylotix" recognition carries over, just elevated. Every
+     Admin/* page already reads this through tailwind.config.js's
+     brand-purple/-soft utilities (bridged in Phase 9), so repointing
+     these two tokens here is the entire Admin re-skin — no per-page
+     template edits needed. */
+  --admin-primary: #6D4AFF;
+  --admin-primary2: #5636D9;
+  --admin-primary-soft: #F1EDFF;
+
+  /* --mint and --green are the same hex on purpose, not a leftover
+     duplicate: --green is the BRAND color (nav, primary money/sell
+     accents), --mint is the SEMANTIC "success/done" color (pills, stat
+     cards). They happen to match today; keeping them as separate names
+     means a future brand-color tweak doesn't silently repaint every
+     "completed" badge in the app, and vice versa. */
+  --mint: #1FA463;
+
+  /* restrained radius scale (Section 8) — most existing rules still carry
+     their own literal px value rather than referencing these; this is the
+     scale new/updated components should converge on, not a retroactive
+     rename of every existing rule in one pass. Small (chips, inputs,
+     qty-steppers) / medium (buttons, cards) / large (sheets, hero panels) —
+     three sizes is enough for a shop app, not ten. */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --r: 16px;
+  --r2: 22px;
+
+  /* spacing scale (Section 7) — same adoption note as radius above: new
+     work should reach for these instead of another one-off 13px/17px/19px. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+
+  /* Display headline pairing — Space Grotesk (Latin) + Baloo Da 2 (Bengali),
+     loaded in app.blade.php. Started landing-page-only, then extended
+     app-wide (Khaled's explicit call, weighing the legibility risk) to
+     every screen's HEADING-level text — .pgttl/.sechead h2/.shttl/.lc-h/
+     .onb-title/.stat .v — never to body copy, list rows, cart/product
+     names, inputs, or button labels, which all stay on Inter/Hind Siliguri:
+     that split (distinct display face for headings/big numbers, plain body
+     face for dense scanned data) is the same thing Stripe/Linear/Notion
+     actually do, not a compromise. Deliberately still NOT applied to
+     .grand-total-bar b or the POS bill-button subtotal specifically — the
+     one figure in the entire app a cashier must never misread mid-sale
+     keeps the already-tested plain numeral rendering, no exceptions. */
+  --font-display: "Space Grotesk", "Baloo Da 2", "Hind Siliguri", "Inter", sans-serif;
+
+  /* font-size scale (Phase 9) — same adoption note as radius/spacing above:
+     a de facto convergence around these values already exists by copy-paste
+     convention (12/12.5/13/14-16px dominate); this names that convention so
+     new/updated work can reach for a token instead of picking e.g. 13.5px
+     where an existing page used 13px for the same role. Not retrofitted
+     onto the ~39 existing literal font-size declarations in one pass. */
+  --text-xs: 11px;
+  --text-sm: 12.5px;
+  --text-base: 14.5px;
+  --text-lg: 16px;
+  --text-xl: 19px;
+
+  /* One real shadow, used for elevation only (cards lifting off the page
+     background) — not a per-component colored glow. Section 9/28: a
+     button/badge/stat tile matching its own fill color back at itself as a
+     tinted shadow is the "glowing SaaS button" pattern this brief asks to
+     remove; interactive controls rely on their own fill + a plain
+     translateY press state instead, not light bleeding out from under them.
+     --sh itself is untouched (same value as before Phase 9) — --sh-md/-lg
+     (Phase 9) just NAME two heavier recipes that were already being
+     hand-rolled ad hoc in a few places (login/onboarding cards, the notif
+     dropdown, the wide sheet), so they read as deliberate elevation steps
+     instead of accidentally-slightly-different one-offs. */
+  --sh: 0 6px 20px rgba(18, 38, 28, .08);
+  --sh-md: 0 12px 40px rgba(18, 38, 28, .12);
+  --sh-lg: 0 24px 64px rgba(18, 38, 28, .28);
+}
+
+/* Dark mode (Phase 10, Khaled's explicit call). Two layers, standard
+   pattern: (1) follows the OS/browser preference automatically, unless
+   the person has explicitly picked a side via the in-app toggle
+   (useTheme.js writes data-theme to <html> and localStorage; the
+   :not([data-theme="light"]) guard is what lets an explicit "light" pick
+   override a dark OS preference); (2) an explicit data-theme="dark"
+   applies regardless of OS preference, for someone who wants dark even
+   on a light-OS device. Only CUSTOM PROPERTIES are redefined here — every
+   rule in this file already reads color through var(...), so the entire
+   app (including the Admin panel, via its own tailwind brand-* tokens
+   above) repaints correctly with zero template changes. The handful of
+   deliberately-fixed literal colors (printed receipt, camera scan
+   overlay, hero banner text sitting on its own gradient) are untouched on
+   purpose — see their own comments elsewhere in this file. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg:#131221; --bg2:#17162B; --panel:#1B1A30; --panel2:#211F38; --ink:#ECEAF6; --tx:#ECEAF6; --mut:#A8A6C0; --dim:#8E8CA8; --line:#2A2843; --line2:#3B3859; --green:#2ECC80; --green2:#27B873; --greenSoft:#163524; --gold:#FF8F4D; --gold2:#FF7A2E; --goldSoft:#3B2414; --mint:#2ECC80; --rose:#FF6B70; --roseSoft:#3A1619; --sky:#5FA8EE; --skySoft:#142A3C; --purple:#A077FF; --purpleSoft:#241A40; --admin-primary:#9B7FFF; --admin-primary2:#7C5CFF; --admin-primary-soft:#241C47; --sh:0 6px 20px rgba(0,0,0,.5); --sh-md:0 12px 40px rgba(0,0,0,.55); --sh-lg:0 24px 64px rgba(0,0,0,.65); }
+}
+:root[data-theme="dark"] { --bg:#131221; --bg2:#17162B; --panel:#1B1A30; --panel2:#211F38; --ink:#ECEAF6; --tx:#ECEAF6; --mut:#A8A6C0; --dim:#8E8CA8; --line:#2A2843; --line2:#3B3859; --green:#2ECC80; --green2:#27B873; --greenSoft:#163524; --gold:#FF8F4D; --gold2:#FF7A2E; --goldSoft:#3B2414; --mint:#2ECC80; --rose:#FF6B70; --roseSoft:#3A1619; --sky:#5FA8EE; --skySoft:#142A3C; --purple:#A077FF; --purpleSoft:#241A40; --admin-primary:#9B7FFF; --admin-primary2:#7C5CFF; --admin-primary-soft:#241C47; --sh:0 6px 20px rgba(0,0,0,.5); --sh-md:0 12px 40px rgba(0,0,0,.55); --sh-lg:0 24px 64px rgba(0,0,0,.65); }
+
+/* Boot splash (Phase 10) — see the HTML comment in app.blade.php for why
+   this lives in raw HTML/CSS instead of a Vue component. app.js removes
+   it (adds .leaving, then deletes the element) right after Vue mounts. */
+#boot-splash {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+  transition: opacity .35s ease;
+}
+#boot-splash::before {
+  content: ''; position: absolute; width: 130px; height: 130px; border-radius: 50%;
+  background: radial-gradient(circle, var(--greenSoft), transparent 70%);
+  animation: boot-ring 1.6s ease-in-out infinite;
+}
+#boot-splash img {
+  position: relative; width: 72px; height: 72px; border-radius: var(--radius-md);
+  filter: drop-shadow(0 8px 24px rgba(31, 164, 99, .35));
+  animation: boot-pop .55s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+#boot-splash.leaving { opacity: 0; pointer-events: none; }
+@keyframes boot-pop { 0% { opacity: 0; transform: scale(.7); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes boot-ring { 0%, 100% { transform: scale(.9); opacity: .6; } 50% { transform: scale(1.08); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #boot-splash::before, #boot-splash img { animation: none; }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background:
+    radial-gradient(680px 360px at 88% -6%, rgba(242, 106, 27, .07), transparent),
+    radial-gradient(600px 420px at -8% 106%, rgba(31, 164, 99, .09), transparent),
+    var(--bg);
+  color: var(--tx);
+  font-family: "Inter", "Hind Siliguri", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  letter-spacing: -.1px;
+  overscroll-behavior: none;
+  transition: background-color .25s ease, color .25s ease;
+}
+/* Smooths the light/dark toggle on the most common surfaces — purely
+   cosmetic, never affects layout. Elements with their own more specific
+   `transition` (e.g. .btn's press-state transition) keep that instead,
+   which is fine; they're small enough that an instant color swap there
+   isn't noticeable next to everything else easing around them. */
+.card, .row, .stat, .pill, #phone, #top, #nav, #sheet, #scrim { transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+
+/* the landing page's own ambient glows (purple top-right, blue bottom-left)
+   at a whisper of their hero strength — gives every screen the same
+   "designed canvas" feel without touching text contrast anywhere */
+#phone { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative;
+    background:
+        radial-gradient(520px 300px at 92% -4%, rgba(113, 56, 232, .06), transparent),
+        radial-gradient(460px 300px at -6% 104%, rgba(66, 133, 232, .05), transparent),
+        var(--bg);
+    display: flex; flex-direction: column; box-shadow: 0 0 0 1px var(--line); }
+@media (min-width: 480px) { #phone { border-left: 1px solid var(--line); border-right: 1px solid var(--line); } }
+
+/* tablet (portrait iPad/Android tablet and similar, ~700-1023px) — without
+   this, #phone stayed capped at the 430px phone width all the way up to
+   the 1024px desktop-sidebar breakpoint, so a tablet (which many shops run
+   their POS on) saw a narrow column with wasted space on both sides rather
+   than actually using the screen. Still the single-column mobile layout
+   (the desktop sidebar/category-rail split only switches on at 1024px,
+   see AppLayout.vue and Pos/Index.vue's `lg:` classes) — just wider, with
+   a denser product grid to match. */
+@media (min-width: 700px) and (max-width: 1023px) {
+    #phone { max-width: 680px; }
+    .pgrid, .grid2 { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* desktop web view (sidebar layout, see AppLayout.vue) — a real wide page,
+   not a phone mockup shrunk into the middle of the screen */
+@media (min-width: 1024px) {
+    /* A flex item's default min-width is its content's min-content. A long no-wrap strip inside the page (the Stock
+       page's category tabs, 20+ categories) therefore stretched #phone — and with it the WHOLE PAGE — far wider than
+       the screen (+412px at 1024px, +70px at 1366px: a sideways scrollbar and cut-off buttons). With min-width:0 the
+       page stays screen-wide and the strip scrolls on its own, which is what overflow-x:auto on it was always meant
+       to do (stability audit 2026-11-28). */
+    #phone, #view, div:has(> #phone) { min-width: 0; }
+    #phone { max-width: 1180px; width: 100%; box-shadow: none; border: none; min-height: 0; }
+    #view { padding: 24px 32px 48px; }
+    .pgrid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid2 { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+}
+@media (min-width: 1024px) and (max-width: 1300px) {
+    .pgrid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* restaurant order screen's desktop category rail + a denser menu grid than
+   .pgrid's normal viewport-width breakpoints assume, since here the grid
+   shares the row with a rail and an order panel rather than spanning full
+   width */
+.rest-rail-btn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 650; color: var(--mut); background: transparent; border: none; margin-bottom: 3px; cursor: pointer; }
+.rest-rail-btn.on { background: var(--goldSoft); color: var(--gold2); }
+@media (min-width: 1024px) {
+    .pgrid.rest-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    /* the order panel is a sticky column on desktop — capping its height and
+       scrolling internally keeps the sticky footer below reachable without
+       scrolling the whole page, same as the phone-scroll behavior below */
+    .order-panel { max-height: calc(100vh - 2rem); overflow-y: auto; padding-right: 2px; }
+}
+/* bill total + primary action(s) stay on screen while whatever's above them
+   scrolls — reused on the restaurant order panel (scrolls with the page) and
+   inside checkout Sheets (scrolls with #sheet, which is its own overflow-y:
+   auto box) so the total/checkout button are never scrolled out of view,
+   on phone, tablet and desktop alike */
+.sticky-footer { position: sticky; bottom: 0; background: var(--bg); padding-top: 6px; z-index: 5; }
+
+/* Compacted (Phase 8, see docs/FIX_PLAN.md): tighter padding/gap than
+   before, matching the smaller logo and icon-only logout button so the
+   header reads less cramped on a narrow phone. */
+/* 2026-11 reskin: the top bar wears the landing hero's navy+glow on every
+   screen — deliberately literal colors (same navy in light and dark theme,
+   exactly like the landing hero and the desktop sidebar). */
+#top { position: sticky; top: 0; z-index: 30; padding: 11px 16px 10px;
+    background:
+        radial-gradient(360px 160px at 90% -30%, rgba(113, 56, 232, .4), transparent),
+        linear-gradient(135deg, #17152D 0%, #221E40 100%);
+    backdrop-filter: blur(12px); display: flex; align-items: center; gap: 9px; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+#top .btitle b { color: #fff; }
+#top .btitle-sub { color: rgba(255, 255, 255, .62); }
+/* the bell / language / logout circles on that navy */
+.topbtn { width: 33px; height: 33px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; border-radius: 99px; font-weight: 800; color: #fff; background: rgba(255, 255, 255, .12); border: 1.5px solid rgba(255, 255, 255, .26); }
+
+#view { flex: 1; overflow-y: auto; padding: 18px 18px 110px; }
+.backbtn { display: inline-flex; align-items: center; gap: 5px; background: none; border: none; padding: 0; margin-bottom: 12px; color: var(--mut); font-size: 13px; font-weight: 650; }
+.expiry-banner { background: var(--goldSoft); border: 1px solid var(--gold); color: var(--gold2); border-radius: 12px; padding: 10px 14px; font-size: 12.5px; font-weight: 600; margin-bottom: 14px; line-height: 1.5; }
+.expiry-banner a { color: inherit; text-decoration: underline; font-weight: 800; white-space: nowrap; }
+.expiry-banner.urgent { background: var(--roseSoft); border-color: var(--rose); color: var(--rose); }
+/* page titles carry a short brand gradient bar under them — the one purple
+   touch on every screen, same role purple plays on the landing */
+.pgttl { font-family: var(--font-display); font-size: 23px; font-weight: 700; letter-spacing: -.3px; margin-bottom: 2px; }
+.pgttl::after { content: ''; display: block; width: 38px; height: 4px; border-radius: 99px; margin: 7px 0 2px; background: linear-gradient(90deg, var(--purple), var(--sky)); }
+.pgsub { color: var(--mut); font-size: 13px; margin-bottom: 16px; }
+
+/* layered, navy-tinted soft shadow — the landing cards' depth recipe */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 1px 2px rgba(23, 21, 45, .05), 0 10px 28px rgba(23, 21, 45, .06); }
+
+/* "kitchen ticket" card — KDS/CDS live-order cards, a colored left accent
+   bar instead of a thin all-around border reads more like a real order
+   ticket at a glance (urgent/open = rose, done = green), same .card
+   shadow/radius/padding underneath so it still belongs to the same family */
+.ticket { border-left: 4px solid var(--rose); padding-left: 16px; }
+.ticket.done { border-left-color: var(--green); opacity: .8; }
+.ticket-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.ticket-head b { font-size: 16px; font-weight: 800; }
+.ticket-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.ticket-row:first-of-type { border-top: none; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* 2026-11 reskin: stat tiles move from full pastel washes to the landing's
+   card language — clean panel, a confident colored accent bar on the left,
+   the number in that same color. Reads "designed", not "tinted". */
+.stat { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--purple); border-radius: 16px; padding: 15px; box-shadow: 0 1px 2px rgba(23, 21, 45, .05), 0 10px 28px rgba(23, 21, 45, .06); }
+.stat .k { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); display: flex; align-items: center; gap: 6px; }
+.stat .v { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin-top: 7px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.stat .h { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.stat.gold { border-left-color: var(--gold); }
+.stat.gold .v { color: var(--gold); }
+.stat.mint { border-left-color: var(--mint); }
+.stat.mint .v { color: var(--mint); }
+.stat.rose { border-left-color: var(--rose); }
+.stat.rose .v { color: var(--rose); }
+.stat.sky { border-left-color: var(--sky); }
+.stat.sky .v { color: var(--sky); }
+
+.sechead { display: flex; align-items: center; justify-content: space-between; margin: 22px 2px 12px; }
+.sechead h2 { font-family: var(--font-display); font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.sechead h2::before { content: ''; width: 4px; height: 16px; border-radius: 99px; background: linear-gradient(180deg, var(--purple), var(--sky)); flex: 0 0 auto; }
+.sechead .link { color: var(--gold); font-size: 13px; font-weight: 600; cursor: pointer; }
+
+.row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(23, 21, 45, .04), 0 8px 22px rgba(23, 21, 45, .05); transition: border-color .15s ease; }
+.row:hover { border-color: var(--line2); }
+.row .ava { width: 42px; height: 42px; border-radius: 12px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-weight: 750; font-size: 16px; background: var(--greenSoft); color: var(--green); border: 1px solid var(--line2); }
+.row .mid { flex: 1; min-width: 0; }
+.row .mid b { font-size: 14.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .mid span { font-size: 12px; color: var(--mut); }
+.row .end { text-align: right; flex: 0 0 auto; }
+.row .end b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.row .end span { font-size: 11px; color: var(--dim); display: block; }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
+.pill.mint { background: var(--greenSoft); color: var(--mint); }
+.pill.rose { background: var(--roseSoft); color: var(--rose); }
+.pill.gold { background: var(--goldSoft); color: var(--gold2); }
+.pill.sky { background: var(--skySoft); color: var(--sky); }
+.pill.mut { background: #EDF2ED; color: var(--mut); }
+
+/* premium pass: bigger, more confident tap target (44px+ line, matching
+   the platform-standard minimum comfortable touch size non-tech users
+   shouldn't have to aim carefully for) + a smooth press transition instead
+   of an instant snap — same colors/shadows/layout as before, this only
+   ever makes .btn itself feel a size and a touch more solid; every place
+   that already uses .btn/.btn.ghost/.btn.sm picks this up automatically,
+   nothing about their own markup changes */
+/* Section 9/28: no colored glow (a shadow tinted to match the button's own
+   fill, bleeding out from under it, is the recognizable "AI SaaS button"
+   tell) — the gold fill itself already carries all the visual weight a
+   primary action needs; depth comes from a plain neutral shadow only,
+   restrained enough that .btn.ghost can drop it entirely and still read as
+   part of the same family, not a lesser one. */
+.btn { background: linear-gradient(180deg, var(--gold) 0%, var(--gold2) 130%); color: #fff; font-weight: 750; border-radius: var(--radius-md); padding: 14px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; width: 100%; font-size: 15px; box-shadow: 0 1px 2px rgba(23, 21, 45, .12); border: 0; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease; }
+.btn:active { transform: translateY(1px) scale(.99); box-shadow: none; }
+.btn.ghost { background: var(--panel); color: var(--tx); border: 1.5px solid var(--line2); box-shadow: none; }
+.btn.ghost:active { box-shadow: none; }
+.btn.wa { background: var(--wa); color: #04220F; }
+.btn.rose { background: var(--rose); color: #2A0509; }
+.btn.sm { padding: 10px 14px; font-size: 13.5px; width: auto; border-radius: 11px; }
+
+/* flat brand green, not a gradient+glow — the grand total is the one number
+   a cashier must never misread, so it earns a solid color block for
+   contrast; it doesn't need to also look like a marketing button */
+.grand-total-bar { display: flex; justify-content: space-between; align-items: center; background: var(--green2); color: #fff; border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 10px; font-size: 14px; font-weight: 700; }
+.grand-total-bar b { font-size: 19px; font-weight: 850; letter-spacing: -.3px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btnrow { display: flex; gap: 10px; }
+
+/* was a hardcoded 5-column grid, assuming every shop's cashier sees all 5
+   tabs (Home/Stock/Sell/Due/More) - several are conditionally rendered per
+   hasPerm() above, so a staff account with fewer permissions had visibly
+   fewer <Link class="tab"> children than grid columns, and the grid left
+   the unused trailing columns empty instead of stretching what remained
+   (reported: menu "bunches to the left" for a reduced-permission staff
+   account). flex + flex:1 on each tab below shares the row evenly no
+   matter how many tabs actually exist. */
+#nav { position: sticky; bottom: 0; z-index: 30; display: flex; background: rgba(255, 255, 255, .92); backdrop-filter: blur(14px); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(23, 21, 45, .06); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); }
+/* min-width:0 is load-bearing, not decoration — a flex item defaults to
+   min-width:auto (its content's natural width), which silently defeats
+   text-overflow:ellipsis on the label span below; without it a long
+   label (a shop owner's own customized bottom-nav slot, e.g. "Sales
+   History"/"বিক্রির ইতিহাস") wraps to two lines and pushes every tab's
+   icon out of alignment with its neighbors instead of truncating. */
+.tab { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--dim); font-size: 10.5px; font-weight: 600; border-radius: 12px; }
+.tab svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 1.9; flex: 0 0 auto; }
+.tab span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab.on { color: var(--gold2); background: var(--goldSoft); }
+.tab.sell { position: relative; }
+/* flat gold, not a gradient — this is the one nav icon that's meant to
+   stand out as the primary action (Sell), a solid fill plus its raised
+   position already does that without also glowing */
+.tab.sell .fab { width: 52px; height: 52px; border-radius: var(--radius-md); margin-top: -24px; margin-bottom: 2px; background: var(--gold); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(18, 38, 28, .18); }
+.tab.sell .fab svg { width: 26px; height: 26px; stroke-width: 2.4; stroke: #fff; }
+
+#scrim { position: fixed; inset: 0; background: rgba(4, 6, 20, .6); z-index: 50; }
+/* Back to #sheet itself being the one, single scrolling region — simple
+   block-level overflow, the most broadly compatible pattern across
+   browsers/devices. A flex+nested-scroll-region version of this was tried
+   first (keeping a separate non-scrolling header via flex/min-height:0)
+   and was reported live as making the WHOLE form unscrollable on some
+   devices/browsers ("scroll hocchena", laptop AND mobile, cursor
+   confirmed inside the form) — reverted. .sheet-head below is `position:
+   sticky` instead, which keeps the ✕ button reachable without needing a
+   second scroll container at all. */
+#sheet { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 60; width: 100%; max-width: 430px; background: var(--bg); border-radius: 28px 28px 0 0; border: 1px solid var(--line2); border-bottom: 0; box-shadow: 0 -18px 50px rgba(23, 21, 45, .18); padding: 8px 18px calc(40px + env(safe-area-inset-bottom)); max-height: 90vh; overflow-y: auto; }
+/* on a tablet/desktop-wide viewport, a checkout/cart sheet stuck at the
+   phone's 430px width forces a lot of scrolling for what's otherwise a
+   normal-length form — widen it in step with #phone's own tablet/desktop
+   breakpoints (still a bottom sheet, not a redesign, just more breathing room) */
+@media (min-width: 700px) { #sheet { max-width: 520px; } }
+@media (min-width: 1024px) { #sheet { max-width: 580px; } }
+/* sticks to the top of #sheet's own scroll the instant you scroll past
+   it — own background so scrolled-past content doesn't show through
+   behind the grab handle/✕ button, small negative margin to cancel out
+   #sheet's own top padding so it reaches the true top edge. */
+.sheet-head { position: sticky; top: 0; background: var(--bg); z-index: 3; }
+.grab { width: 44px; height: 5px; border-radius: 99px; background: var(--line2); margin: 8px auto 14px; }
+.sheet-close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--panel2); color: var(--tx); font-size: 14px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
+
+/* checkout's actual redesign, not just a wider bottom-drawer (see the note
+   above this block, now addressed) — Khaled's explicit spec: on a
+   tablet/desktop-width screen, checkout is a real centered modal wide
+   enough for its content to lay out side by side with no internal scroll,
+   not a phone-shaped strip stuck bottom-anchored on a big screen. Mobile
+   width is untouched — #sheet.wide behaves exactly like a plain #sheet
+   below 700px, since a bottom sheet IS the right pattern there. */
+@media (min-width: 700px) {
+    #sheet.wide {
+        left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%);
+        width: 92vw; max-width: 880px; max-height: 86vh;
+        border-radius: 22px; border-bottom: 1px solid var(--line2);
+        padding: 22px 26px calc(22px + env(safe-area-inset-bottom));
+        box-shadow: var(--sh-lg);
+    }
+    #sheet.wide .grab { display: none; }
+}
+
+/* the wide sheet's own content — cart/fields on the left, the subtotal/
+   total/checkout block on the right, side by side instead of stacked.
+   Same 700px breakpoint as #sheet.wide itself, deliberately not a
+   Tailwind lg:/md: utility, so the two can never fall out of step with
+   each other.
+   Real bug, reported live: `position: static` here assumed the right
+   column was always short enough to just sit fully in view — true for a
+   short cart, false for a long one (confirmed on a live screenshot: a
+   cart with several items pushed the whole grid, checkout button
+   included, up past the top as the LEFT column scrolled, since #sheet
+   itself is the only thing that scrolls and both grid columns move
+   together). `position: sticky; top: 0` keeps the right column pinned to
+   the top of #sheet's own scroll regardless of how long the cart gets —
+   same technique .sheet-head already uses for the same reason. */
+@media (min-width: 700px) {
+    .checkout-cols { display: grid; grid-template-columns: 1fr 320px; gap: 22px; align-items: start; }
+    .checkout-cols .sticky-footer { position: sticky; top: 0; }
+}
+
+/* notification bell dropdown — small panel anchored near the bell, not the
+   big bottom Sheet used for forms; positioned near the mobile top bar's
+   bell by default, and re-anchored near the sidebar's bell on desktop
+   (see AppLayout.vue) since that button lives in the sidebar footer instead */
+.notif-scrim { position: fixed; inset: 0; background: transparent; z-index: 62; }
+/* Desktop sidebar — navy chrome matching the redesigned landing page's
+   hero (same gradient + glow recipe), per Khaled's "carry the landing
+   guideline into every page". Only the <aside> wears this; the page
+   content area, mobile bars and sheets stay on the normal light tokens.
+   Deliberately literal colors, not var(--bg) etc: this surface is the
+   same navy in light AND dark theme, exactly like the landing hero. */
+.zx-side {
+    background:
+        radial-gradient(420px 260px at 85% -6%, rgba(113, 56, 232, .28), transparent),
+        linear-gradient(180deg, #17152D 0%, #201C3D 100%);
+    border-right: 1px solid rgba(255, 255, 255, .08);
+}
+.zx-side .zx-side-sep { border-color: rgba(255, 255, 255, .1); }
+.zx-side-brand { color: #C9B8FF; }
+.zx-side-dim { color: rgba(255, 255, 255, .55); }
+.zx-side-label { color: rgba(255, 255, 255, .4); }
+.zx-side-item { color: rgba(255, 255, 255, .72); }
+.zx-side-item:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.zx-side-danger { color: #FF9B9F; }
+.zx-side-danger:hover { background: rgba(229, 72, 77, .18); }
+/* active item — the brand purple as a real filled pill on the navy */
+.nav-item-on { background: var(--purple); color: #fff; box-shadow: 0 6px 16px rgba(113, 56, 232, .35); }
+
+.notif-dropdown {
+  position: fixed; z-index: 63; top: 62px; right: 14px; width: 320px; max-width: 90vw;
+  max-height: 60vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 16px; box-shadow: var(--sh-md); padding: 8px;
+}
+@media (min-width: 1024px) {
+  .notif-dropdown { top: auto; right: auto; bottom: 78px; left: 16px; }
+}
+.notif-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 10px; font-size: 14px; }
+.notif-markall { font-size: 11px; font-weight: 700; color: var(--green); background: none; border: none; }
+.notif-list { display: flex; flex-direction: column; gap: 4px; }
+.notif-item { width: 100%; text-align: left; padding: 9px 8px; border-radius: 10px; background: none; border: none; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.notif-item.unread { background: var(--goldSoft); }
+.notif-item b { font-size: 12.5px; }
+.notif-item span { font-size: 11.5px; color: var(--mut); }
+.notif-item .notif-time { font-size: 10px; color: var(--dim); }
+.notif-empty { text-align: center; padding: 24px 10px; color: var(--dim); font-size: 12.5px; }
+.shttl { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 4px; padding-right: 40px; }
+.shsub { color: var(--mut); font-size: 13px; margin-bottom: 16px; padding-right: 40px; }
+.field { margin-bottom: 11px; }
+.field label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 4px; font-weight: 600; }
+.f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* a native <input type="date"> has its own fixed-width internal widget
+   (day/month/year segments + calendar icon) that a plain text input
+   doesn't - a grid column's implicit min-width is "auto" (its content's
+   own min-content size), so a date input paired with another field in
+   this 2-column grid could refuse to shrink to its 1fr share and force
+   the whole row wider than the sheet, visibly overflowing/breaking on a
+   narrow phone (reported: batch-no + expiry-date during stock-in, but
+   the same pairing exists on the promotions and reports date-range
+   pickers too). This is the standard fix for that grid-overflow class. */
+.f2 > * { min-width: 0; }
+
+.cart-line { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.cart-line .nm { flex: 1; min-width: 0; }
+.cart-line .nm b { font-size: 14px; display: block; }
+.cart-line .nm span { font-size: 12px; color: var(--mut); }
+.qbtn { width: 30px; height: 30px; border-radius: 9px; background: var(--greenSoft); color: var(--green); border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; }
+.qn { min-width: 26px; text-align: center; font-weight: 750; font-variant-numeric: tabular-nums; }
+/* a typable twin of .qn — same tight footprint between the +/- buttons,
+   but a real number input so a cashier can type "50" directly instead of
+   tapping + fifty times (reported). flex-basis, not width: the global
+   `input:not([type=checkbox]):not([type=radio])` rule's own width:100%
+   outranks a plain .qn-input{width} on specificity alone (two :not()
+   pseudo-classes beat one plain class) and would stretch this to fill its
+   flex row — flex-basis sidesteps that fight entirely, since a flex
+   item's explicit flex-basis takes priority over its own width. */
+/* reported: a typed 3+ digit qty (100, 1000) could clip/scroll inside the
+   old 38px basis — widened enough for 4 digits at this font size without
+   crowding the +/- buttons either side of it. */
+.qn-input { flex: 0 0 46px; min-width: 30px; text-align: center; font-weight: 750; font-variant-numeric: tabular-nums; padding: 4px 2px; border-radius: 8px; }
+
+/* align-items:start — without it, grid-stretch inflates every short card to
+   its row's tallest neighbor, which read as random empty boxes on the Quick
+   Sale screenshot; cards now hug their own content */
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+
+/* a variant card's size table, capped and internally scrollable — the card
+   itself stays a tidy, grid-friendly height no matter how many sizes the
+   article carries (a 26-45 pant run is 20 rows) */
+.vscroll { max-height: 252px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* the size table's own touch ergonomics — the +/- steppers carry inline
+   padding:2px 8px (desktop-dense); on any touch screen they get a real
+   finger-sized hit area, and the Add button too, without template changes */
+@media (pointer: coarse) {
+    .vscroll .btn.ghost.sm { min-width: 34px; min-height: 32px; }
+    .vscroll .btn.sm { min-height: 32px; }
+}
+/* 320-400px phones: the 4-column size row (size | price | qty | Add) must
+   never overflow sideways — tighter cell padding, price stays on one line */
+@media (max-width: 400px) {
+    .vscroll td { padding: 7px 2px !important; font-size: 12.5px; }
+    .vscroll td:nth-child(2) { white-space: nowrap; }
+}
+/* content-visibility:auto tells the browser to skip layout/paint entirely
+   for any card currently off-screen — no JS, no change to how many cards
+   are actually in the DOM, every click handler/cart-state binding on a
+   card keeps working exactly as before. This is what actually fixes
+   scroll jank on a shop with hundreds/thousands of products: the per-
+   frame layout/paint cost during scroll is what a huge unfiltered grid
+   makes expensive, and content-visibility removes that cost for whatever
+   isn't currently visible. contain-intrinsic-size reserves an average
+   card's real measured height (~124-165px depending on whether a low-
+   stock/pack-size line is showing) so the scrollbar/scroll position don't
+   jump around as off-screen cards get measured for the first time. See
+   Pos/Index.vue's visibleProducts/loadMoreSentinel for the complementary
+   piece — capping how many cards ever get mounted at once in the first
+   place, which this alone doesn't do. */
+.pcard { content-visibility: auto; contain-intrinsic-size: 0 140px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(23, 21, 45, .04), 0 8px 22px rgba(23, 21, 45, .05); position: relative; width: 100%; }
+/* A card carrying a colour-chip row and a size/price table is a worksheet,
+   not a tile — in the phone's two-column grid its chips truncated and its
+   rows cramped. Full row on phones; ≥1024px the desktop grid has room, so
+   it stays a normal tile there. */
+@media (max-width: 1023px) {
+    .pcard-wide { grid-column: 1 / -1; contain-intrinsic-size: 0 320px; }
+}
+.pcard-main { display: block; width: 100%; padding: 12px; text-align: left; background: transparent; border: none; }
+/* a product with no photo and no emoji set falls back to a bare glyph
+   (sometimes literally "?", left over from data entry) floating with no
+   shape of its own — looked like a missing/broken image rather than an
+   intentional placeholder. A fixed tinted tile gives it a shape either way. */
+.pcard .em { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; font-size: 19px; background: var(--greenSoft); border-radius: 10px; }
+/* a real product photo bleeds to the card's edges and sits above the name/
+   price, matching a photo-forward catalog look — falls back to the big
+   emoji glyph above when no photo is set, so nothing looks unfinished for
+   products that don't have one */
+.pcard .pimg { display: block; width: calc(100% + 24px); height: 84px; object-fit: cover; margin: -12px -12px 8px -12px; border-radius: 14px 14px 0 0; background: var(--greenSoft); }
+.pcard .pn { font-weight: 700; font-size: 13.5px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* pharmacy only in practice -- generic_name is null for every other shop
+   type's products, so this line simply never renders for them */
+.pcard .pgeneric { font-size: 10.5px; color: var(--mut); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard .pp { color: var(--green); font-weight: 750; margin-top: 2px; font-size: 13px; }
+.pcard.incart { border-color: var(--gold); background: var(--goldSoft); }
+.pcard.occupied { border-color: var(--rose); background: var(--roseSoft); }
+.pcard .qbadge { position: absolute; top: 8px; right: 8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--gold); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(242, 106, 27, .4); z-index: 2; }
+.pcard .ps { font-size: 11px; color: var(--dim); margin-top: 1px; }
+.punits { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
+
+/* tighter than the default .pcard (which was sized for a product photo
+   grid) — a table card only ever shows a few short lines of text, so the
+   same generous padding just wasted vertical space and made the whole
+   grid feel oversized for what it's actually displaying */
+.rest-tables-grid .pcard-main { padding: 9px 10px; }
+.rest-tables-grid .em { font-size: 17px; }
+.rest-tables-grid .pn { font-size: 12.5px; margin-top: 3px; }
+.rest-tables-grid .pp { font-size: 11.5px; }
+.rest-tables-grid .ps { font-size: 10px; }
+.upill { background: var(--greenSoft); color: var(--green); border: 1px solid var(--line2); border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.cart-line-discount { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 11.5px; color: var(--mut); }
+.cart-line-discount input { width: 78px; padding: 5px 8px; font-size: 12.5px; text-align: right; }
+/* position:fixed, not sticky — sticky only "catches" once its own natural
+   flow position (at the END of the product grid, inside #view's own
+   overflow-y:auto scroll) has already scrolled near the bottom of that
+   scroll area. For a short catalog that's immediate, so it looked fine —
+   but a shop with hundreds/thousands of products has to scroll nearly to
+   the bottom of the whole grid before it ever appears at all, exactly the
+   "select a product at the top, can't find the bill button" report this
+   fixes. Fixed positioning is anchored to the viewport regardless of #view's
+   scroll offset or the grid's length, so it's visible immediately.
+   #phone/#view have no transform/filter/will-change (verified — those would
+   otherwise scope position:fixed to that ancestor instead of the viewport),
+   so this stays correct without moving the element out of its current spot
+   in the template. Centered exactly like #sheet (same #phone max-width
+   breakpoints) since fixed positioning drops out of #view's own width/
+   padding — bottom offset clears #nav's real rendered height (measured
+   live: ~78px content+padding) plus the same safe-area inset #nav itself
+   already adds, so it sits just above the tab bar, never overlapping it. */
+.posbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(78px + env(safe-area-inset-bottom)); width: 100%; max-width: 430px; padding: 12px 18px 4px; background: linear-gradient(0deg, var(--bg) 70%, transparent); z-index: 25; }
+@media (min-width: 700px) and (max-width: 1023px) { .posbar { max-width: 680px; } }
+/* a solid pill, not ghost text over a fade — product rows scrolling
+   beneath the old translucent version looked torn in half on the
+   client's iPhone ("card kete jacche") when they were merely underneath */
+.posbar-empty { text-align: center; color: var(--mut); font-size: 13px; padding: 11px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; box-shadow: var(--sh); }
+.cartcount { background: rgba(255, 255, 255, .28); min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-weight: 850; font-size: 13px; }
+
+.receipt { background: #fff; color: #1a1a1a; border-radius: 14px; padding: 18px; font-size: 13px; }
+.receipt h3 { text-align: center; font-size: 16px; margin-bottom: 2px; }
+.receipt .rc-sub { text-align: center; color: #666; font-size: 11px; margin-bottom: 12px; }
+.receipt .rc-l { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #ddd; }
+.receipt .rc-t { display: flex; justify-content: space-between; padding: 8px 0; font-weight: 800; border-top: 2px solid #222; margin-top: 6px; font-size: 15px; }
+.receipt .rc-f { text-align: center; color: #888; font-size: 10.5px; margin-top: 12px; }
+.receipt .rc-brand { text-align: center; color: #aaa; font-size: 9px; margin-top: 6px; letter-spacing: .02em; }
+.receipt .rc-brand img { max-height: 16px; max-width: 80px; opacity: .75; }
+
+/* Global print baseline — the shared app chrome (sidebar, mobile top bar,
+   bottom tab bar, back button, credit bar, the bottom-sheet's drag handle)
+   has no business appearing on a printed receipt/label/ticket regardless of
+   which page triggered the print, so it's hidden here once instead of every
+   page having to remember to do it. `.no-print` is defined here (not per
+   page) specifically so it actually is global — Vite code-splits each
+   page's own <style> block into that page's own async chunk, so a rule
+   defined inside e.g. Pos/Index.vue's <style> is NOT available to Sheet.vue
+   or any other page that doesn't happen to load that same chunk. Individual
+   pages still use the `.no-print` class on whatever page-specific content
+   (buttons, cards, banners) also shouldn't print — only the class itself
+   needs to live somewhere truly shared. */
+@media print {
+    aside, .brandbar, #top, #nav, .backbtn, #scrim, .notif-dropdown, .grab { display: none !important; }
+    .no-print { display: none !important; }
+}
+
+.howto { background: var(--greenSoft); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; cursor: pointer; }
+.howto-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--green2); }
+.howto-body { margin-top: 8px; font-size: 12.5px; color: var(--mut); line-height: 1.6; }
+
+/* root cause of the (now-removed) floating support button overlapping the
+   bottom nav on desktop/web width, reported with a screenshot: #nav's own
+   base rule sets `display: grid` directly on the #nav ID selector
+   (specificity 1-0-0), which OUTRANKS the Tailwind `lg:hidden` utility
+   class on the same element (`.lg\:hidden`, specificity 0-1-0, regardless
+   of it being inside its own 1024px media query) — an ID selector always
+   beats a class selector, so the bottom tab bar was never actually hiding
+   at desktop widths at all. Kept since #nav still needs this at desktop
+   width regardless of that button's removal. */
+@media (min-width: 1024px) { #nav { display: none; } }
+
+.seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button, .seg a { flex: 1; padding: 10px; border-radius: 9px; font-size: 13px; font-weight: 650; color: var(--mut); text-align: center; text-decoration: none; }
+.seg button.on, .seg a.on { background: var(--gold); color: #fff; }
+
+.empty { text-align: center; color: var(--dim); padding: 40px 20px; }
+.empty .big { font-size: 40px; margin-bottom: 10px; }
+.hr { height: 1px; background: var(--line); margin: 16px 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 8px 13px; font-size: 12.5px; font-weight: 600; color: var(--mut); }
+.tabbar { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 2px; }
+.tabbar button { white-space: nowrap; padding: 9px 15px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; font-weight: 650; color: var(--mut); }
+.tabbar button.on { background: var(--gold); color: #fff; border-color: var(--gold); }
+
+.brandbar { background: var(--ink); color: #DCEBE1; font-size: 11px; text-align: center; padding: 6px 12px; letter-spacing: .2px; font-weight: 500; }
+.brandbar a { color: var(--gold); font-weight: 700; text-decoration: none; }
+
+/* align-items: safe center falls back to start-alignment instead of
+   clipping when content is taller than the viewport (Signup's longer form
+   on a short phone screen) — without `safe`, flexbox centers assuming
+   symmetric overflow, so the top of the content (the "দোকান খুলুন" heading)
+   scrolls up past position 0 and becomes unreachable, not just off-screen.
+   The plain `center` line first is the fallback for browsers that don't
+   understand the `safe` keyword — an unsupported value invalidates the
+   whole declaration, leaving the previous one in effect. */
+#login { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: radial-gradient(600px 340px at 85% -6%, rgba(242, 106, 27, .10), transparent), radial-gradient(560px 400px at -8% 106%, rgba(31, 164, 99, .14), transparent), var(--bg); display: flex; align-items: center; align-items: safe center; justify-content: center; padding: 24px 18px; }
+.login-inner { width: 100%; max-width: 400px; }
+.login-brand { text-align: center; margin-bottom: 22px; }
+.login-tag { font-size: 13.5px; color: var(--mut); margin-top: 3px; }
+.login-card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 24px 20px; box-shadow: var(--sh-md); }
+.lc-h { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.lc-s { font-size: 13px; color: var(--mut); margin-bottom: 18px; }
+.remember { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mut); margin: 6px 0 16px; cursor: pointer; }
+.lc-hint { text-align: center; font-size: 12px; color: var(--dim); margin-top: 14px; }
+.login-foot { text-align: center; font-size: 12px; color: var(--mut); margin-top: 22px; line-height: 1.9; }
+.login-foot a { color: var(--green); font-weight: 700; text-decoration: none; }
+.login-foot a[href^="tel"] { color: var(--gold); }
+
+/* zx-auth — the public Login/Signup pages' own skin, matched to the
+   redesigned landing page (deep navy backdrop, purple as the single brand
+   accent). A SEPARATE id from #login on purpose: Error.vue and Public/
+   Rate.vue still render on the plain #login/.login-card chrome above and
+   must keep looking exactly as they do. Same `safe center` overflow fix. */
+#zx-auth {
+    --zxp: #7138E8; --zxp2: #5B2CC4; --zxp-light: #B9A3FF;
+    position: fixed; inset: 0; z-index: 100; overflow-y: auto;
+    background:
+        radial-gradient(640px 360px at 85% -8%, rgba(113, 56, 232, .35), transparent),
+        radial-gradient(520px 320px at -8% 108%, rgba(66, 133, 232, .22), transparent),
+        linear-gradient(165deg, #17152D 0%, #201C3D 100%);
+    display: flex; align-items: center; align-items: safe center; justify-content: center; padding: 24px 18px;
+}
+#zx-auth .login-brand { text-align: center; margin-bottom: 22px; }
+#zx-auth .login-tag { color: rgba(255, 255, 255, .72); }
+#zx-auth .login-card { background: #fff; border: 1px solid rgba(255, 255, 255, .14); border-radius: 22px; padding: 24px 20px; box-shadow: 0 24px 64px rgba(10, 8, 30, .55); animation: zx-auth-in .5s ease both; }
+@keyframes zx-auth-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { #zx-auth .login-card { animation: none; } }
+#zx-auth .btn:not(.ghost):not(.wa) { background: var(--zxp); box-shadow: 0 10px 24px rgba(113, 56, 232, .28); }
+#zx-auth .btn:not(.ghost):not(.wa):hover { background: var(--zxp2); }
+#zx-auth .login-foot { color: rgba(255, 255, 255, .55); }
+#zx-auth .lc-hint a { color: var(--zxp); }
+/* the footer sits on the navy itself — the dark brand purple would sink
+   into it, the light tint stays readable */
+#zx-auth .login-foot a { color: var(--zxp-light); }
+/* Signup's business-type tiles — neutral/purple on this skin, and their
+   labels in plain ink instead of the onboarding flow's green */
+#zx-auth .onb-3grid .item b { color: var(--ink); }
+
+/* same align-items: safe center fix as #login above — same overflow-clipping risk on a tall step. */
+#onboarding { position: fixed; inset: 0; z-index: 100; overflow-y: auto; background: radial-gradient(600px 340px at 85% -6%, rgba(242, 106, 27, .10), transparent), radial-gradient(560px 400px at -8% 106%, rgba(31, 164, 99, .14), transparent), var(--bg); display: flex; align-items: center; align-items: safe center; justify-content: center; padding: 24px 18px; }
+.onb-inner { width: 100%; max-width: 400px; }
+.onb-dots { display: flex; justify-content: center; gap: 7px; margin-bottom: 18px; }
+.onb-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line2); }
+.onb-dots span.on { background: var(--gold); width: 22px; border-radius: 5px; }
+.onb-card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 30px 24px; box-shadow: var(--sh-md); text-align: center; }
+.onb-emoji { font-size: 52px; margin-bottom: 14px; }
+.onb-title { font-family: var(--font-display); font-size: 21px; font-weight: 700; margin-bottom: 10px; }
+.onb-body { font-size: 14px; color: var(--mut); line-height: 1.75; margin-bottom: 22px; }
+.onb-actions { display: flex; gap: 10px; align-items: center; }
+.onb-actions .btn.ghost { flex: 0 0 auto; padding-left: 18px; padding-right: 18px; }
+.onb-3grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; text-align: center; }
+.onb-3grid .item { background: var(--greenSoft); border-radius: 14px; padding: 14px 8px; }
+.onb-3grid .item .ic { font-size: 26px; margin-bottom: 6px; }
+.onb-3grid .item b { display: block; font-size: 12.5px; color: var(--green2); }
+.onb-3grid .item span { display: block; font-size: 10.5px; color: var(--mut); margin-top: 2px; line-height: 1.4; }
+.onb-skip { display: block; text-align: center; margin-top: 16px; font-size: 12.5px; color: var(--dim); }
+
+/* excludes checkbox/radio deliberately — this rule's padding/border-radius/
+   width:100% is meant for text-style fields; applied to a checkbox it blows
+   it up into a giant deformed box that overlaps whatever's next to it (the
+   exact "checkbox overlapping, can't tick it" bug reported in the admin
+   feature-grid — some checkboxes elsewhere had already worked around this
+   with an inline width:auto, but the fix belongs here at the source) */
+/* tightened per Khaled's explicit "spacing komao, font size choto koro" —
+   the checkout sheet's payment/discount inputs (grocery, pharmacy, every
+   business type shares this same rule) were rendering with a full 16px
+   body-inherited font plus generous 13px padding, making a handful of
+   number fields eat the whole screen on mobile and look oversized on web
+   too. Still comfortably tappable (~40px tall), just no longer bloated. */
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { font: inherit; font-size: 14.5px; background: var(--panel); border: 1.5px solid var(--line); color: var(--tx); border-radius: 11px; padding: 10px 12px; outline: none; width: 100%; transition: border-color .12s ease, box-shadow .12s ease; }
+input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--goldSoft); }
+/* explicit, EQUAL width+height — not width:auto. @tailwindcss/forms (used on
+   every Admin page) sets appearance:none + height:1rem on every checkbox/
+   radio; width:auto left height alone at 1rem while width collapsed to a
+   sliver-thin replaced-element default (no visual box left to click), which
+   is exactly the "checkbox not showing, can't select/unselect" bug reported
+   on the shop feature-checklist screen. A fixed square fixes both the
+   earlier overlap bug (still excluded from the text-field rule above) and
+   this one, everywhere checkboxes are used, Admin or App. */
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; accent-color: var(--gold); }
+::placeholder { color: var(--dim); }
+
+/* was bottom-center, 100px up — right where the POS bill bar/checkout
+   button lives, so a fresh "added to cart" toast kept covering exactly the
+   button a cashier needed to tap next (reported with a screenshot). Moved
+   to the top-right corner, clear of any bottom-anchored bar. */
+#toast { position: fixed; top: calc(130px + env(safe-area-inset-top)); right: 16px; z-index: 90; background: var(--ink); border: 1px solid var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 13.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(18, 38, 28, .28); max-width: min(90%, 340px); text-align: center; }
+
+/* ---- barcode scanner overlay ---- */
+#scanwrap { position: fixed; inset: 0; z-index: 70; background: #000; display: flex; flex-direction: column; }
+#reader { flex: 1; overflow: hidden; }
+#reader video { object-fit: cover !important; }
+.scan-top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; padding: 16px 18px calc(16px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; background: linear-gradient(180deg, rgba(0, 0, 0, .6), transparent); }
+.scan-x { width: 40px; height: 40px; border-radius: 50%; background: rgba(0, 0, 0, .5); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; border: 1px solid rgba(255, 255, 255, .2); }
+.scan-hint { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; color: #fff; z-index: 5; font-size: 14px; text-shadow: 0 1px 6px #000; }
+.scan-frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 66%; aspect-ratio: 1.3; border: 3px solid var(--gold); border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); z-index: 4; }
+.scan-manual { position: absolute; left: 18px; right: 18px; bottom: calc(30px + env(safe-area-inset-bottom)); z-index: 6; }

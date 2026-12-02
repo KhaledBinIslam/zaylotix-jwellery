@@ -1,0 +1,61 @@
+// Shared strings: generic actions, date presets, and the infrastructure messages
+// (error boundary, network errors) used by the app shell. Bangla is the default language.
+export default {
+    'app.name': { bn: 'Zaylotix Jewellery ERP', en: 'Zaylotix Jewellery ERP' },
+    'app.tagline': { bn: 'Where Business Clicks', en: 'Where Business Clicks' },
+
+    'common.cancel': { bn: 'বাতিল', en: 'Cancel' },
+    'common.close': { bn: 'বন্ধ করুন', en: 'Close' },
+    'common.yes': { bn: '✅ হ্যাঁ', en: '✅ Yes' },
+    'common.no': { bn: 'না', en: 'No' },
+    'common.save': { bn: 'সংরক্ষণ করুন', en: 'Save' },
+    'common.saving': { bn: 'সংরক্ষণ হচ্ছে…', en: 'Saving…' },
+    'common.edit': { bn: 'সম্পাদনা', en: 'Edit' },
+    'common.add': { bn: 'যোগ করুন', en: 'Add' },
+    'common.search': { bn: 'খুঁজুন', en: 'Search' },
+    'common.loading': { bn: 'লোড হচ্ছে…', en: 'Loading…' },
+    'common.apply': { bn: 'প্রয়োগ করুন', en: 'Apply' },
+    'common.reset': { bn: 'রিসেট', en: 'Reset' },
+    'common.export': { bn: 'এক্সপোর্ট', en: 'Export' },
+    'common.print': { bn: 'প্রিন্ট', en: 'Print' },
+    'common.back': { bn: 'ফিরে যান', en: 'Back' },
+    'common.date': { bn: 'তারিখ', en: 'Date' },
+    'common.status': { bn: 'অবস্থা', en: 'Status' },
+    'common.actions': { bn: 'কাজ', en: 'Actions' },
+    'common.total': { bn: 'মোট', en: 'Total' },
+    'common.name': { bn: 'নাম', en: 'Name' },
+    'common.phone': { bn: 'ফোন', en: 'Phone' },
+    'common.note': { bn: 'নোট', en: 'Note' },
+    'common.optional': { bn: 'ঐচ্ছিক', en: 'Optional' },
+    'common.active': { bn: 'সক্রিয়', en: 'Active' },
+    'common.inactive': { bn: 'নিষ্ক্রিয়', en: 'Inactive' },
+    'common.noData': { bn: 'এখনো কোনো তথ্য নেই', en: 'Nothing here yet' },
+    'common.taka': { bn: '৳', en: '৳' },
+
+    'range.today': { bn: 'আজ', en: 'Today' },
+    'range.yesterday': { bn: 'গতকাল', en: 'Yesterday' },
+    'range.thisWeek': { bn: 'এই সপ্তাহ', en: 'This week' },
+    'range.thisMonth': { bn: 'এই মাস', en: 'This month' },
+    'range.custom': { bn: 'কাস্টম', en: 'Custom' },
+    'range.from': { bn: 'থেকে', en: 'From' },
+    'range.to': { bn: 'পর্যন্ত', en: 'To' },
+
+    // ---- error boundary (a page component threw while rendering)
+    'boundary.title': { bn: 'পেজটি দেখাতে সমস্যা হয়েছে', en: 'This page could not be displayed' },
+    'boundary.bar': { bn: 'এই পেজের একটি অংশ দেখাতে সমস্যা হয়েছে।', en: 'Part of this page could not be displayed.' },
+    'boundary.body': { bn: 'আপনার তথ্য নিরাপদ আছে। পেজটি আবার লোড করুন, না হলে হোমে যান।', en: 'Your data is safe. Reload the page, or go back to Home.' },
+    'boundary.reload': { bn: 'আবার লোড করুন', en: 'Reload' },
+    'boundary.home': { bn: 'হোম', en: 'Home' },
+    'boundary.back': { bn: 'ফিরে যান', en: 'Go back' },
+
+    // ---- network / server errors (shown as toasts; never claim more than is known)
+    'netErr.timeout': { bn: '⏱ সার্ভার সময়মতো উত্তর দেয়নি। কাজটি হয়ে থাকতে পারে — আবার সেভ করার আগে তালিকা দেখে নিন।', en: '⏱ The server did not answer in time. The action may have gone through — check the list before saving again.' },
+    'netErr.badResponse': { bn: 'সার্ভার থেকে সঠিক উত্তর আসেনি। কাজটি হয়ে থাকতে পারে — আবার করার আগে তালিকা দেখে নিন।', en: 'The server sent an unexpected reply. The action may have gone through — check the list before repeating it.' },
+    'netErr.unavailable': { bn: 'সার্ভার এই মুহূর্তে সাড়া দিচ্ছে না — একটু পর আবার চেষ্টা করুন। আপনার লেখা তথ্য ফর্মেই আছে।', en: 'The server is not responding right now — try again shortly. What you typed is still in the form.' },
+    'netErr.throttled': { bn: 'অনেকবার চেষ্টা হয়ে গেছে — একটু পর আবার চেষ্টা করুন।', en: 'Too many attempts — please wait a moment and try again.' },
+    'netErr.forbidden': { bn: 'এই কাজের অনুমতি নেই।', en: 'You do not have permission to do this.' },
+    'netErr.notFound': { bn: 'যা খুঁজছেন তা পাওয়া যায়নি — মুছে ফেলা হয়ে থাকতে পারে।', en: 'That could not be found — it may have been removed.' },
+    // Honest wording: this product does NOT yet queue work offline, so it must never promise that.
+    'offlineNav.genericError': { bn: '📴 নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন', en: '📴 Network problem — please try again' },
+    'offlineNav.needsInternet': { bn: 'এই পেজ দেখতে ইন্টারনেট দরকার। সংযোগ ফিরলে আবার চেষ্টা করুন।', en: 'This page needs an internet connection. Try again once you are back online.' },
+};

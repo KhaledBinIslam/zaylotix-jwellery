@@ -1,0 +1,61 @@
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+!.env.production.example
+.phpactor.json
+.phpunit.result.cache
+/.fleet
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+# NOT ignoring /public/build — deliberately committed so shared hosting without
+# Node/npm can deploy with a plain `git pull`, never running a build on the server.
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+Homestead.json
+Homestead.yaml
+Thumbs.db
+
+# ---- Customer / business data must NEVER enter version control ----
+# (the project this was copied from shipped database dumps and uploaded client
+#  files inside the repository — see docs/jewellery/01_AUDIT_AND_PLAN.md §2)
+*.sqlite
+*.sqlite3
+*.sql
+*.sql.gz
+*.dump
+/database/*.sqlite
+/storage/app/private/*
+!/storage/app/private/.gitignore
+/storage/app/public/*
+!/storage/app/public/.gitignore
+/storage/app/*.xlsx
+/storage/app/*.csv
+
+# ---- Signing material and release binaries ----
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.apk
+*.aab
+*.idsig
+
+# ---- Android (TWA) build output, if a wrapper is regenerated later ----
+/android/build
+/android/app/build
+/android/.gradle
+/android/local.properties
+
+# Old POS leftovers that are not part of this product (kept on disk, never committed)
+/printer-helper/
+/public/images/landing/
