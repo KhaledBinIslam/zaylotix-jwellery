@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-        <meta name="theme-color" content="#1FA463">
+        <meta name="theme-color" content="{{ ($page['component'] ?? null) === 'App/Landing' ? '#FBF8F1' : '#1FA463' }}">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <script nonce="{{ Vite::cspNonce() }}">
             // Applies an explicit light/dark CHOICE (see useTheme.js) before
@@ -18,7 +18,14 @@
         </script>
         <link rel="manifest" href="/manifest.json">
 
-        <title inertia>{{ config('app.name', 'Zaylotix Jewellery ERP') }}</title>
+        @if (($page['component'] ?? null) === 'App/Landing')
+            {{-- Public home page: crawlers without JS still get a real title and description. --}}
+            <title inertia>Zaylotix Jewellery ERP — জুয়েলারি ব্যবসার সফটওয়্যার | Jewellery Business Management Software</title>
+            <meta name="description" content="Zaylotix Jewellery ERP — সোনার দৈনিক দর, POS ও বিলিং, স্টক, পুরাতন সোনা এক্সচেঞ্জ, কারিগর, কাস্টমার খাতা ও হিসাব এক সফটওয়্যারে। Daily gold rate, POS, stock, old-gold exchange, karigar, customer ledger and accounts in one software.">
+            <style>:root { color-scheme: light; }</style>
+        @else
+            <title inertia>{{ config('app.name', 'Zaylotix Jewellery ERP') }}</title>
+        @endif
         <link rel="icon" href="/favicon-32.png?v=2" sizes="32x32" type="image/png">
         <link rel="icon" href="/favicon-16.png?v=2" sizes="16x16" type="image/png">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">

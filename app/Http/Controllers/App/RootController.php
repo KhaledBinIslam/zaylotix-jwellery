@@ -27,6 +27,8 @@ class RootController extends Controller
 
         return Inertia::render('App/Landing', [
             'subscriptionExpired' => (bool) $request->session()->get('subscription_expired', false),
+            // Optional photo slot: rendered only once someone places public/images/landing/hero.jpg.
+            'heroImage' => is_file(public_path('images/landing/hero.jpg')) ? '/images/landing/hero.jpg' : null,
         ]);
     }
 }

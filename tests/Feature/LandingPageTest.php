@@ -21,7 +21,8 @@ class LandingPageTest extends TestCase
         $this->createShopWithOwner(['name' => 'Secret Jewellers']);
 
         $response = $this->get('/')->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('App/Landing')->where('subscriptionExpired', false));
+            ->assertInertia(fn (Assert $page) => $page->component('App/Landing')->where('subscriptionExpired', false)
+                ->where('heroImage', is_file(public_path('images/landing/hero.jpg')) ? '/images/landing/hero.jpg' : null));
 
         $props = $response->viewData('page')['props'];
         $this->assertArrayNotHasKey('shops', $props);
@@ -81,5 +82,24 @@ class LandingPageTest extends TestCase
     public function test_the_dedicated_login_page_still_works(): void
     {
         $this->get('/login')->assertOk()->assertInertia(fn (Assert $page) => $page->component('App/Auth/Login'));
+    }
+
+    public function test_the_landing_html_carries_a_server_side_title_and_description(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<title inertia>Zaylotix Jewellery ERP[^<]+<\/title>/u', $html);
+        $this->assertMatchesRegularExpression('/<meta name="description" content="Zaylotix Jewellery ERP[^"]+">/u', $html);
+        $this->assertStringContainsString('color-scheme: light', $html);
+        $this->assertStringNotContainsString('noindex', $html);
+
+        // the description belongs to the landing page only
+        $login = $this->get('/login')->getContent();
+        $this->assertStringNotContainsString('<meta name="description"', $login);
+    }
+
+    public function test_the_subscription_expired_flag_reaches_the_landing_card(): void
+    {
+        $this->withSession(['subscription_expired' => true])->get('/')
+            ->assertInertia(fn (Assert $page) => $page->component('App/Landing')->where('subscriptionExpired', true));
     }
 }

@@ -9,6 +9,7 @@ import { renderToString } from 'vue/server-renderer';
 import { setPageProps } from './support/inertiaMock.js';
 
 import Landing from '@/Pages/App/Landing.vue';
+import landing from '../lang/landing.js';
 
 vi.mock('@inertiajs/vue3', () => import('./support/inertiaMock.js'));
 
@@ -50,26 +51,50 @@ describe.skipIf(!dir || !existsSync(join(dir || '.', 'App_Landing.json')))('land
         expect(page.props.subscriptionExpired).toBe(false);
     });
 
-    it('renders in Bangla with headings and a labelled sign-in form', async () => {
-        const html = await render('bn');
-        expect(html).toMatch(/<h1[^>]*>আপনার জুয়েলারি দোকানের পুরো হিসাব, এক জায়গায়<\/h1>/);
-        expect(html).toContain('আপনার অ্যাকাউন্টে লগইন করুন');
-        expect(html).toContain('যা যা করা যায়');
-        expect(html).toContain('কীভাবে শুরু করবেন');
-        expect(html).toContain('অ্যাকাউন্ট দরকার? আপনার ব্যবসার অ্যাডমিনের সাথে যোগাযোগ করুন');
-        expect(html).toContain('প্ল্যাটফর্ম অ্যাডমিন');
-        expect(html).toContain('মোবাইল নম্বর / ইমেইল');
+    const L = (key, lang) => landing[key][lang].replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const SECTION_HEADINGS = [
+        'landing.features.title', 'landing.rate.title', 'landing.pos.title', 'landing.inv.title', 'landing.purchase.title',
+        'landing.mfg.title', 'landing.cust.title', 'landing.reports.title', 'landing.mobile.title', 'landing.why.title',
+        'landing.faq.title', 'landing.cta.title', 'landing.solutions.title', 'landing.notyet.title', 'landing.contact.title',
+    ];
+    const NAV = ['home', 'features', 'goldRate', 'solutions', 'reports', 'contact'];
+
+    function expectPage(html, lang) {
+        expect(html).toMatch(new RegExp(`<h1[^>]*>${esc(L('landing.hero.title', lang))}</h1>`));
+        for (const key of SECTION_HEADINGS) expect(html, key).toMatch(new RegExp(`<h2[^>]*>${esc(L(key, lang))}</h2>`));
+        for (let n = 1; n <= 5; n++) expect(html).toContain(L(`landing.faq.q${n}`, lang));
+
+        const nav = html.match(/<nav id="lp-nav"[\s\S]*?<\/nav>/)[0];
+        const labels = [...nav.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((m) => m[1]);
+        expect(labels).toEqual(NAV.map((k) => L(`landing.nav.${k}`, lang)));
+        expect(nav).not.toMatch(/Pricing|দাম|প্রাইসিং/);
+        expect(html).not.toMatch(/Pricing/);
+
+        expect(html).toContain('href="tel:+8801979894356"');
+        expect(html).toContain('href="mailto:info@zaylotix.com"');
+        expect(html).toContain(`href="https://wa.me/8801979894356?text=${encodeURIComponent(landing['landing.contact.waMessage'][lang])}"`);
+        expect(html).toContain('id="not-yet"');
+        expect(html).toContain('বাং');
+        expect(html).toContain('>EN<');
+        expect(html).toContain('aria-controls="lp-nav"');
+        expect(html).not.toMatch(/hero\.jpg/); // no photo file in the fixtures -> no image tag
+        expect(html).not.toMatch(/ZaylotixMark|#1FA463|#F26A1B/i);
+        expect(html).toContain(L('landing.form.title', lang));
+        expect(html).toContain(L('landing.form.adminLink', lang));
         expectForm(html);
+    }
+
+    it('renders in Bangla with all sections, the six-item nav and a labelled sign-in form', async () => {
+        const html = await render('bn');
+        expectPage(html, 'bn');
+        expect(html).toContain('মোবাইল নম্বর / ইমেইল');
     });
 
     it('renders in English', async () => {
         const html = await render('en');
-        expect(html).toMatch(/<h1[^>]*>Your whole jewellery shop, in one place<\/h1>/);
-        expect(html).toContain('Sign in to your account');
-        expect(html).toContain('What you can do');
-        expect(html).toContain('How it works');
+        expectPage(html, 'en');
         expect(html).toContain('Mobile number / email');
-        expect(html).toContain('A Zaylotix product');
-        expectForm(html);
+        expect(html).toContain('Sign in to your account');
     });
 });
