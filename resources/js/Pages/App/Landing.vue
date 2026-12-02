@@ -61,7 +61,7 @@ const FEATURES = ['rates', 'weight', 'stock', 'pos', 'oldgold', 'ledger', 'mortg
 
 <template>
     <Head>
-        <title>{{ `${t('landing.brand')} â€” ${t('landing.title')}` }}</title>
+        <title>{{ `${t('landing.brand')} — ${t('landing.title')}` }}</title>
         <meta name="description" :content="t('landing.metaDescription')">
         <meta name="robots" content="index, follow">
     </Head>
@@ -80,7 +80,7 @@ const FEATURES = ['rates', 'weight', 'stock', 'pos', 'oldgold', 'ledger', 'mortg
                 </a>
                 <nav class="lp-top-actions" :aria-label="t('landing.mainNav')">
                     <div class="lp-lang" role="group" :aria-label="t('landing.langSwitch')">
-                        <button type="button" :aria-pressed="lang === 'bn'" @click="setLang('bn')">à¦¬à¦¾à¦‚</button>
+                        <button type="button" :aria-pressed="lang === 'bn'" @click="setLang('bn')">বাং</button>
                         <button type="button" :aria-pressed="lang === 'en'" @click="setLang('en')">EN</button>
                     </div>
                     <button type="button" class="lp-btn lp-btn-primary lp-btn-sm" @click="goToSignIn">{{ t('landing.signIn') }}</button>
@@ -262,7 +262,7 @@ const FEATURES = ['rates', 'weight', 'stock', 'pos', 'oldgold', 'ledger', 'mortg
 .lp-logo strong { font-family: var(--font-display); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lp-logo small { color: var(--lp-or); font-size: 11.5px; font-weight: 700; }
 .lp-logo-sm { display: inline-flex; gap: 8px; }
-@media (max-width: 420px) { .lp-top .lp-logo strong { display: none; } }
+@media (max-width: 420px) { .lp-top .lp-logo small { display: none; } .lp-top .lp-logo strong { font-size: 13.5px; } }
 .lp-top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .lp-lang { display: inline-flex; border: 1px solid var(--line2); border-radius: 999px; padding: 2px; }
 .lp-lang button { border: 0; background: none; color: var(--mut); font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 999px; cursor: pointer; min-height: 32px; }

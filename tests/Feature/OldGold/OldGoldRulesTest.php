@@ -137,7 +137,7 @@ class OldGoldRulesTest extends OldGoldTestCase
         $p = $this->customer();
         $tx = $this->buy(['party_id' => $p->id, 'lines' => [$this->lineA()], 'payments' => $this->cash('106400')]);
         $this->actAs($this->owner);
-        OldGoldService::cancel($tx, 'à¦­à§à¦²', $this->owner);
+        OldGoldService::cancel($tx, 'ভুল', $this->owner);
         foreach (['oldgold.purchase', 'oldgold.cancel'] as $action) {
             $row = ActivityLog::where('action', $action)->firstOrFail();
             $this->assertTrue((bool) $row->sensitive, $action);

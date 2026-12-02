@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\CreatesShops;
 use Tests\TestCase;
 
-/** The owner-only subscription renewal page (SubscriptionRenewalController) â€” props, permissions, isolation, secrets. */
+/** The owner-only subscription renewal page (SubscriptionRenewalController) — props, permissions, isolation, secrets. */
 class SubscriptionRenewalPageTest extends TestCase
 {
     use RefreshDatabase, CreatesShops;
