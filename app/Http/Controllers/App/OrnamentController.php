@@ -45,12 +45,13 @@ class OrnamentController extends Controller
             ->selectRaw('COALESCE(SUM(CASE WHEN p.low_stock_level > 0 AND COALESCE(s.quantity, 0) <= p.low_stock_level THEN 1 ELSE 0 END), 0) as low')
             ->first();
 
-        $page = (clone $base)->select('p.id', 'p.code', 'p.barcode', 'p.name_bn', 'p.name_en', 'p.category', 'p.low_stock_level', 'p.is_active')
+        $page = (clone $base)->select('p.id', 'p.code', 'p.barcode', 'p.name_bn', 'p.name_en', 'p.category', 'p.low_stock_level', 'p.is_active', 'p.photo_path')
             ->selectRaw('COALESCE(s.quantity, 0) as quantity')
             ->selectRaw(Exact::val('p.sale_price', Exact::M, 'sale_price'))->selectRaw(Exact::val('p.cost_price', Exact::M, 'cost_price'))
             ->orderBy('p.name_bn')->orderBy('p.id')->paginate(self::PER_PAGE)->withQueryString();
         $page->getCollection()->transform(fn ($r) => [
-            'id' => (int) $r->id, 'code' => $r->code, 'barcode' => $r->barcode, 'name_bn' => $r->name_bn, 'name_en' => $r->name_en,
+            'id' => (int) $r->id, 'code' => $r->code, 'barcode' => $r->barcode,
+            'photo' => \App\Support\Media\ProductPhoto::url('app.ornaments.photo', (int) $r->id, $r->photo_path), 'name_bn' => $r->name_bn, 'name_en' => $r->name_en,
             'category' => $r->category, 'sale_price' => Exact::str($r->sale_price, Exact::M),
             'cost_price' => $seeCost ? Exact::str($r->cost_price, Exact::M) : null,
             'low_stock_level' => (int) $r->low_stock_level, 'is_active' => (bool) $r->is_active, 'quantity' => (int) $r->quantity,
@@ -163,7 +164,7 @@ class OrnamentController extends Controller
         if ($q === '') {
             return response()->json(['products' => []]);
         }
-        $rows = fn (Builder $b) => $b->select('p.id', 'p.code', 'p.name_bn', 'p.category')->selectRaw('COALESCE(s.quantity, 0) as quantity')
+        $rows = fn (Builder $b) => $b->select('p.id', 'p.code', 'p.name_bn', 'p.category', 'p.photo_path')->selectRaw('COALESCE(s.quantity, 0) as quantity')
             ->selectRaw(Exact::val('p.sale_price', Exact::M, 'sale_price'))->limit(10)->get();
         $exact = $rows($this->catalogue([])->where(fn ($w) => $w->where('p.code', $q)->orWhere('p.barcode', $q)));
         $like = '%'.addcslashes($q, '%_\\').'%';
@@ -172,7 +173,7 @@ class OrnamentController extends Controller
 
         return response()->json([
             'exact' => $exact->count() === 1,
-            'products' => $found->map(fn ($r) => ['id' => (int) $r->id, 'code' => $r->code, 'name' => $r->name_bn, 'category' => $r->category,
+            'products' => $found->map(fn ($r) => ['id' => (int) $r->id, 'code' => $r->code, 'photo' => \App\Support\Media\ProductPhoto::url('app.ornaments.photo', (int) $r->id, $r->photo_path), 'name' => $r->name_bn, 'category' => $r->category,
                 'quantity' => (int) $r->quantity, 'sale_price' => Exact::str($r->sale_price, Exact::M)])->values(),
         ]);
     }
@@ -211,7 +212,8 @@ class OrnamentController extends Controller
     private function productProps(OrnamentProduct $p, bool $seeCost): array
     {
         return [
-            'id' => $p->id, 'code' => $p->code, 'barcode' => $p->barcode, 'name_bn' => $p->name_bn, 'name_en' => $p->name_en, 'category' => $p->category,
+            'id' => $p->id, 'code' => $p->code, 'barcode' => $p->barcode, 'name_bn' => $p->name_bn,
+            'photo' => \App\Support\Media\ProductPhoto::url('app.ornaments.photo', $p->id, $p->getAttribute('photo_path')), 'name_en' => $p->name_en, 'category' => $p->category,
             'sale_price' => $p->sale_price, 'cost_price' => $seeCost ? $p->getAttribute('cost_price') : null,
             'low_stock_level' => $p->low_stock_level, 'is_active' => $p->is_active,
         ];

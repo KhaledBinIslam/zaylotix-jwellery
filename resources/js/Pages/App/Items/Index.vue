@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
 import { reactive, ref } from 'vue';
+import ProductThumb from '@/Components/ui/ProductThumb.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Sheet from '@/Components/Sheet.vue';
 import Pagination from '@/Components/Pagination.vue';
@@ -108,7 +109,7 @@ const statuses = ['in_stock', 'reserved', 'transferring', 'sold', 'written_off']
                     </tr></thead>
                     <tbody>
                         <tr v-for="i in items.data" :key="i.id">
-                            <td><Link :href="route('app.items.show', i.id)"><b class="zj-num">{{ i.tag_no }}</b></Link><div v-if="i.branch && branches.length > 1" class="zj-hint">{{ i.branch.name }}</div></td>
+                            <td><ProductThumb :src="i.photo" :alt="i.tag_no" :size="44" style="float:left;margin-right:8px" /><Link :href="route('app.items.show', i.id)"><b class="zj-num">{{ i.tag_no }}</b></Link><div v-if="i.branch && branches.length > 1" class="zj-hint">{{ i.branch.name }}</div></td>
                             <td>{{ catName(i.category) }}<div class="zj-hint">{{ itemName(i) }}<span v-if="i.design_no"> · {{ i.design_no }}</span></div></td>
                             <td>{{ i.purity?.code }}</td>
                             <td class="r"><WeightText :weight="i.gross" /></td>
@@ -127,6 +128,7 @@ const statuses = ['in_stock', 'reserved', 'transferring', 'sold', 'written_off']
             <div v-if="!items.data.length" class="zj-card zj-empty"><b>{{ t('items.none') }}</b>{{ t('items.noneHelp') }}</div>
             <Link v-for="i in items.data" :key="i.id" :href="route('app.items.show', i.id)" class="zj-card" style="display:block;padding:12px 14px;margin-bottom:10px;text-decoration:none;color:inherit">
                 <div style="display:flex;align-items:center;gap:8px">
+                    <ProductThumb :src="i.photo" :alt="i.tag_no" />
                     <b class="zj-num">{{ i.tag_no }}</b><span class="zj-badge">{{ i.purity?.code }}</span>
                     <span style="margin-left:auto"><ItemStatusBadge :status="i.status" /></span>
                 </div>

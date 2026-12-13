@@ -325,6 +325,7 @@ class ItemController extends Controller
     {
         return [
             'id' => $i->id, 'tag_no' => $i->tag_no, 'barcode' => $i->barcode, 'design_no' => $i->design_no,
+            'photo' => \App\Support\Media\ProductPhoto::url('app.items.photo', $i->id, $i->photo_path),
             'name_bn' => $i->name_bn, 'name_en' => $i->name_en, 'status' => $i->status,
             'category' => $i->category ? ['id' => $i->category->id, 'name_bn' => $i->category->name_bn, 'name_en' => $i->category->name_en] : null,
             'purity' => $i->purity ? ['id' => $i->purity->id, 'code' => $i->purity->code, 'label_bn' => $i->purity->label_bn, 'label_en' => $i->purity->label_en] : null,

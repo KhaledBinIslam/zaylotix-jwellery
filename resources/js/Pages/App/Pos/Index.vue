@@ -1,6 +1,7 @@
 <script setup>
 import { Head, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import ProductThumb from '@/Components/ui/ProductThumb.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import WeightText from '@/Components/inventory/WeightText.vue';
 import OldGoldLines from '@/Components/oldgold/OldGoldLines.vue';
@@ -180,7 +181,7 @@ async function submit() {
                         <p class="zj-hint">{{ t('pos.searchHelp') }}</p>
                     </form>
                     <ul v-if="matches.length" class="pos-list">
-                        <li v-for="m in matches" :key="m.id"><button type="button" class="zj-btn zj-btn--sm" @click="add(m)"><span class="zj-num">{{ m.tag_no }}</span> {{ m.name || '' }} · {{ m.purity }} · {{ formatGrams(m.net_weight.grams, { lang }) }}</button></li>
+                        <li v-for="m in matches" :key="m.id"><button type="button" class="zj-btn zj-btn--sm" @click="add(m)"><ProductThumb :src="m.photo" :alt="m.tag_no" :size="36" /> <span class="zj-num">{{ m.tag_no }}</span> {{ m.name || '' }} · {{ m.purity }} · {{ formatGrams(m.net_weight.grams, { lang }) }}</button></li>
                     </ul>
                     <p v-else-if="searched" class="zj-muted">{{ t('pos.noMatch') }}</p>
 
@@ -214,7 +215,7 @@ async function submit() {
                             </div>
                         </form>
                         <ul v-if="ornMatches.length" class="pos-list">
-                            <li v-for="m in ornMatches" :key="m.id"><button type="button" class="zj-btn zj-btn--sm" @click="addOrnament(m)"><span class="zj-num">{{ m.code }}</span> {{ m.name }} · {{ money(m.sale_price) }} · {{ t('orn.pos.available', { n: m.quantity }) }}</button></li>
+                            <li v-for="m in ornMatches" :key="m.id"><button type="button" class="zj-btn zj-btn--sm" @click="addOrnament(m)"><ProductThumb :src="m.photo" :alt="m.code" :size="36" /> <span class="zj-num">{{ m.code }}</span> {{ m.name }} · {{ money(m.sale_price) }} · {{ t('orn.pos.available', { n: m.quantity }) }}</button></li>
                         </ul>
                         <p v-else-if="ornSearched" class="zj-muted">{{ t('orn.pos.noMatch') }}</p>
                         <div v-for="(l, i) in ornCart" :key="`o${l.id}`" class="pos-line">

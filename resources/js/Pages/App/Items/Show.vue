@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import PhotoCard from '@/Components/ui/PhotoCard.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Sheet from '@/Components/Sheet.vue';
 import AdjustmentForm from '@/Components/inventory/AdjustmentForm.vue';
@@ -64,6 +65,8 @@ const transferCancel = () => router.post(route('app.transfers.cancel', props.tra
                 </template>
             </div>
         </div>
+
+        <PhotoCard :photo="item.photo" :alt="item.tag_no" :action="route('app.items.photo.store', item.id)" :remove="route('app.items.photo.destroy', item.id)" :can-edit="can.manage" />
 
         <div v-if="!here" class="zj-alert is-warn" style="margin-bottom:14px">{{ t('items.otherBranch', { branch: item.branch?.name }) }}</div>
 

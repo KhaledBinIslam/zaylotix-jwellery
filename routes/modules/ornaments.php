@@ -15,7 +15,11 @@ Route::middleware('feature:ornaments')->group(function () {
         Route::get('ornaments/{product}', [OrnamentController::class, 'show'])->whereNumber('product')->name('ornaments.show');
     });
 
+    Route::get('ornaments/{id}/photo', [\App\Http\Controllers\App\ProductPhotoController::class, 'ornament'])->middleware('perm:inventory.view')->whereNumber('id')->name('ornaments.photo');
+
     Route::middleware('perm:inventory.manage')->group(function () {
+        Route::post('ornaments/{id}/photo', [\App\Http\Controllers\App\ProductPhotoController::class, 'storeOrnament'])->middleware('throttle:60,1')->whereNumber('id')->name('ornaments.photo.store');
+        Route::delete('ornaments/{id}/photo', [\App\Http\Controllers\App\ProductPhotoController::class, 'removeOrnament'])->whereNumber('id')->name('ornaments.photo.destroy');
         Route::post('ornaments', [OrnamentController::class, 'store'])->middleware('throttle:60,1')->name('ornaments.store');
         Route::patch('ornaments/{product}', [OrnamentController::class, 'update'])->whereNumber('product')->name('ornaments.update');
         Route::post('ornaments/{product}/receive', [OrnamentController::class, 'receive'])->whereNumber('product')->middleware('throttle:120,1')->name('ornaments.receive');

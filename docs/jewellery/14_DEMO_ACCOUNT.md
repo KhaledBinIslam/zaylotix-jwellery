@@ -106,3 +106,7 @@ ornament products, > 3,000 ornament pieces, ≥ 20 ornament invoices including a
 isolated; a failure in the large sample leaves `demo.complete = false` and is reported; the banner prop `shop.is_demo` is true for the demo and false for a normal business; another business is
 unchanged; the printed passwords sign in, pass `PasswordPolicy` and appear in no log or audit row; a run without
 `--force` and a second run are refused.
+
+## Sample pictures
+
+Demo creation gives every gold piece and ornament a sample picture (`App\Support\Media\DemoPhotos`, files and sources in `resources/demo-photos/`: public-domain photographs, not any shop's products). For demos created earlier run `php artisan zaylotix:demo:photos`; it only touches demo businesses and only products without a picture. Real shops add their own pictures from the item or ornament page.

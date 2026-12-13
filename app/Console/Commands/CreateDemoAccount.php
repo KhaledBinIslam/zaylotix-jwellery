@@ -190,6 +190,7 @@ class CreateDemoAccount extends Command
             $base = true;
             // 2) the large stock and the extra invoices: many SHORT transactions (no transaction MariaDB has to hold for minutes)
             $this->bulk($scale);
+            $this->line('  sample pictures: '.\App\Support\Media\DemoPhotos::fill($this->shop->fresh()));
             $this->markComplete();
         } catch (\Throwable $e) {
             if ($base) {

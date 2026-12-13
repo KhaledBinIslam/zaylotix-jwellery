@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import PhotoCard from '@/Components/ui/PhotoCard.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Sheet from '@/Components/Sheet.vue';
 import Pagination from '@/Components/Pagination.vue';
@@ -39,6 +40,8 @@ const close = () => { sheet.value = ''; };
                 <Link v-if="can.labels" :href="route('app.ornaments.labels', { ids: [product.id] })" class="zj-btn">{{ t('orn.labels') }}</Link>
             </div>
         </div>
+
+        <PhotoCard :photo="product.photo" :alt="product.code" :action="route('app.ornaments.photo.store', product.id)" :remove="route('app.ornaments.photo.destroy', product.id)" :can-edit="can.manage" />
 
         <div class="zj-grid cols-3" style="margin-bottom:14px">
             <div class="zj-card zj-stat"><div class="zj-stat-l">{{ t('orn.inStockHere') }}</div><div class="zj-stat-v zj-num">{{ t('orn.pieces', { n: count(product.quantity) }) }}</div></div>

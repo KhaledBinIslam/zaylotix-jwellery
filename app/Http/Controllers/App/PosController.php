@@ -74,7 +74,8 @@ class PosController extends Controller
         return response()->json([
             'exact' => $exact->isNotEmpty(),
             'items' => $items->map(fn (Item $i) => [
-                'id' => $i->id, 'tag_no' => $i->tag_no, 'name' => $i->name_bn ?: $i->name_en, 'purity' => $i->purity?->code,
+                'id' => $i->id, 'tag_no' => $i->tag_no, 'name' => $i->name_bn ?: $i->name_en,
+                'photo' => \App\Support\Media\ProductPhoto::url('app.items.photo', $i->id, $i->photo_path), 'purity' => $i->purity?->code,
                 'net_weight' => WeightView::of($i->net_weight),
             ])->values(),
         ]);

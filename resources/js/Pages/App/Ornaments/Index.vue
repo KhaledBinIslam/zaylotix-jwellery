@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
+import ProductThumb from '@/Components/ui/ProductThumb.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Sheet from '@/Components/Sheet.vue';
 import Pagination from '@/Components/Pagination.vue';
@@ -79,6 +80,7 @@ function toggle(id) { selected.value = selected.value.includes(id) ? selected.va
         <div v-if="!products.data.length" class="zj-card zj-empty"><b>{{ t('orn.none') }}</b>{{ can.manage ? t('orn.noneHelp') : '' }}</div>
         <div v-for="p in products.data" :key="p.id" class="zj-card orn-row">
             <input v-if="can.labels" type="checkbox" :checked="selected.includes(p.id)" :aria-label="t('orn.selectForLabels')" @change="toggle(p.id)">
+            <ProductThumb :src="p.photo" :alt="name(p)" />
             <Link :href="route('app.ornaments.show', p.id)" class="orn-main">
                 <div><b>{{ name(p) }}</b> <span class="zj-num zj-muted">{{ p.code }}</span> <span v-if="!p.is_active" class="zj-badge">{{ t('orn.inactive') }}</span></div>
                 <div class="zj-hint">{{ p.category || '—' }} · {{ t('orn.pos.unitPrice') }} <span class="zj-num">{{ money(p.sale_price) }}</span><template v-if="p.cost_price !== null"> · {{ t('orn.costPrice') }} <span class="zj-num">{{ money(p.cost_price) }}</span></template></div>

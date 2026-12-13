@@ -51,4 +51,12 @@ Route::middleware('perm:inventory.transfer')->group(function () {
 });
 
 // one item (the numeric constraint keeps it from swallowing /items/create or /items/labels)
+// product pictures (private files)
+Route::get('items/{id}/photo', [\App\Http\Controllers\App\ProductPhotoController::class, 'item'])->middleware('perm:inventory.view')->whereNumber('id')->name('items.photo');
+Route::middleware('perm:inventory.manage')->group(function () {
+    Route::post('items/{id}/photo', [\App\Http\Controllers\App\ProductPhotoController::class, 'storeItem'])->middleware('throttle:60,1')->whereNumber('id')->name('items.photo.store');
+    Route::delete('items/{id}/photo', [\App\Http\Controllers\App\ProductPhotoController::class, 'removeItem'])->whereNumber('id')->name('items.photo.destroy');
+});
+
+// one item
 Route::get('items/{item}', [ItemController::class, 'show'])->middleware('perm:inventory.view')->whereNumber('item')->name('items.show');
