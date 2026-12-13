@@ -62,6 +62,12 @@ class Invoice extends Model
         return $this->hasMany(InvoiceLine::class)->orderBy('id');
     }
 
+    /** Ornament lines (docs/jewellery/15_ORNAMENTS.md); empty for a gold-only invoice. */
+    public function ornamentLines()
+    {
+        return $this->hasMany(InvoiceOrnamentLine::class)->orderBy('id');
+    }
+
     public function payments()
     {
         return $this->hasMany(InvoicePayment::class)->orderBy('id');

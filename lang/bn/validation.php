@@ -151,5 +151,8 @@ return [
         'design_notes' => 'ডিজাইনের বিবরণ', 'promised_date' => 'ডেলিভারির প্রতিশ্রুত তারিখ', 'weight_min' => 'আনুমানিক ন্যূনতম ওজন',
         'weight_max' => 'আনুমানিক সর্বোচ্চ ওজন', 'work_order_id' => 'ওয়ার্ক অর্ডার', 'photos' => 'ছবি', 'photos.*' => 'ছবি',
         'refund_method' => 'অগ্রিম ফেরতের মাধ্যম', 'order' => 'কাস্টম অর্ডার',
+        // ornaments
+        'sale_price' => 'বিক্রয় মূল্য', 'low_stock_level' => 'কম মজুদের সীমা', 'quantity' => 'পরিমাণ',
+        'quantity_delta' => 'পরিমাণের পরিবর্তন', 'unit_cost' => 'প্রতি পিসের ক্রয় মূল্য', 'to_shop_id' => 'যে শাখায় যাবে', 'ornaments' => 'অর্নামেন্টস',
     ],
 ];

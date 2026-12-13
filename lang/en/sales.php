@@ -3,6 +3,11 @@
 return [
     'cancelled' => 'The invoice was cancelled; the items are back in stock.',
     'err' => [
+        'ornaments_off' => 'Ornaments are not enabled for this shop.',
+        'ornament_missing' => 'The ornament was not found or is inactive.',
+        'ornament_twice' => 'The same ornament was added twice — increase its quantity instead.',
+        'quantity_invalid' => 'The quantity must be at least 1 piece.',
+        'ornament_not_enough' => ':code — only :available piece(s) in stock at this branch.',
         'cart_empty' => 'Add at least one item to the cart.',
         'cart_too_big' => 'At most 100 items on one invoice.',
         'item_missing' => 'The item was not found in this branch\'s stock.',

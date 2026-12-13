@@ -22,7 +22,7 @@ class ChartOfAccountsTemplateTest extends AccountingTestCase
     public function test_account_codes_and_system_keys_are_unique(): void
     {
         $accounts = Chart::accounts();
-        $this->assertCount(44, $accounts, '14 assets + 6 liabilities + 5 equity + 7 income + 10 expenses + 2 memo');
+        $this->assertCount(46, $accounts, '15 assets + 6 liabilities + 5 equity + 8 income + 10 expenses + 2 memo');
 
         $codes = array_column($accounts, 'code');
         $keys = array_column($accounts, 'system_key');
@@ -204,7 +204,7 @@ class ChartOfAccountsTemplateTest extends AccountingTestCase
     {
         $refs = Chart::accountRefs();
 
-        $this->assertCount(44, $refs);
+        $this->assertCount(46, $refs);
         $cash = $refs[Chart::CASH_IN_HAND];
         $this->assertSame('1010', $cash->code);
         $this->assertSame('1010', $cash->id);

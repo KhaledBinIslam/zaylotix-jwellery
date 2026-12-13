@@ -2,13 +2,14 @@
 import { Link } from '@inertiajs/vue3';
 import ReportShell from '@/Components/reports/ReportShell.vue';
 import { useI18n } from '@/composables/useI18n';
-import { formatGrams, formatPlain } from '@/support/format';
+import { formatGrams, formatMoney, formatPlain } from '@/support/format';
 
 /** Stock in hand now, its age, what was sold in the period, and the reconciliation to the ledger (difference shown). */
 defineProps({ report: Object, filters: Object, branches: { type: Array, default: () => [] }, can: { type: Object, default: () => ({}) } });
 const { t, lang } = useI18n();
 const grams = (v) => formatGrams(v, { lang: lang.value });
 const plain = (v) => formatPlain(v, { lang: lang.value });
+const money = (v) => formatMoney(v, { lang: lang.value });
 </script>
 
 <template>
@@ -74,6 +75,23 @@ const plain = (v) => formatPlain(v, { lang: lang.value });
                 <thead><tr><th>{{ t('reports.tag') }}</th><th>{{ t('reports.branch') }}</th><th>{{ t('reports.received') }}</th><th class="r">{{ t('reports.days') }}</th><th class="r">{{ t('reports.fine') }}</th></tr></thead>
                 <tbody><tr v-for="r in report.oldest" :key="r.id"><td><Link :href="route('app.items.show', r.id)" class="zj-num">{{ r.tag_no }}</Link></td><td>{{ r.branch }}</td><td>{{ plain(r.received) }}</td><td class="r zj-num">{{ plain(r.days) }}</td><td class="r zj-num">{{ grams(r.fine_weight) }}</td></tr></tbody>
             </table></div>
+        </section>
+
+        <section v-if="report.ornaments" class="zj-card rp-sec" :class="{ 'rp-warn': report.ornaments.reconciliation && !report.ornaments.reconciliation.matches }">
+            <h2>{{ t('orn.report.stock') }}</h2>
+            <div class="zj-tablewrap"><table class="zj-table">
+                <thead><tr><th>{{ t('orn.category') }}</th><th class="r">{{ t('orn.totals.products') }}</th><th class="r">{{ t('orn.totals.pieces') }}</th><th class="r">{{ t('orn.totals.valueCost') }}</th><th class="r">{{ t('orn.totals.valueSale') }}</th></tr></thead>
+                <tbody>
+                    <tr v-for="r in report.ornaments.by_category" :key="r.category"><td>{{ r.category || '—' }}</td><td class="r zj-num">{{ plain(r.products) }}</td><td class="r zj-num">{{ plain(r.pieces) }}</td><td class="r zj-num">{{ money(r.value_cost) }}</td><td class="r zj-num">{{ money(r.value_sale) }}</td></tr>
+                    <tr class="rp-total"><td>{{ t('reports.total') }}</td><td class="r zj-num">{{ plain(report.ornaments.totals.products) }}</td><td class="r zj-num">{{ plain(report.ornaments.totals.pieces) }}</td><td class="r zj-num">{{ money(report.ornaments.totals.value_cost) }}</td><td class="r zj-num">{{ money(report.ornaments.totals.value_sale) }}</td></tr>
+                </tbody>
+            </table></div>
+            <p v-if="report.ornaments.totals.low > 0" class="zj-muted rp-pad">{{ t('orn.totals.low') }}: {{ plain(report.ornaments.totals.low) }}</p>
+            <p v-if="report.ornaments.reconciliation" class="zj-muted rp-pad">
+                {{ t('orn.report.reconcile', { code: report.ornaments.reconciliation.account_code }) }}:
+                {{ t('orn.report.ledger') }} <span class="zj-num">{{ money(report.ornaments.reconciliation.ledger_value) }}</span> ·
+                {{ t('orn.report.difference') }} <strong class="zj-num">{{ money(report.ornaments.reconciliation.difference) }}</strong>
+            </p>
         </section>
     </ReportShell>
 </template>

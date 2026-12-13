@@ -31,4 +31,8 @@ Route::middleware('perm:rates.approve')->group(function () {
 Route::middleware('perm:calculator.use')->group(function () {
     Route::get('calculator', [CalculatorController::class, 'index'])->name('calculator.index');
     Route::post('calculator/quote', [CalculatorController::class, 'quote'])->middleware('throttle:120,1')->name('calculator.quote');
+
+    // karat converter: how much pure gold / alloy to add (calculation only)
+    Route::get('converter', [\App\Http\Controllers\App\KaratConverterController::class, 'index'])->name('converter.index');
+    Route::post('converter/calculate', [\App\Http\Controllers\App\KaratConverterController::class, 'calculate'])->middleware('throttle:120,1')->name('converter.calculate');
 });

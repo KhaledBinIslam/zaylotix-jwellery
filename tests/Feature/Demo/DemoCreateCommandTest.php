@@ -9,6 +9,8 @@ use App\Models\CustomerMessage;
 use App\Models\CustomOrder;
 use App\Models\Feature;
 use App\Models\Invoice;
+use App\Models\InvoiceOrnamentLine;
+use App\Models\OrnamentProduct;
 use App\Models\Item;
 use App\Models\Mortgage;
 use App\Models\OldGoldTransaction;
@@ -25,6 +27,7 @@ use App\Support\Security\PasswordPolicy;
 use App\Support\Tenancy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\CreatesShops;
 use Tests\TestCase;
@@ -114,7 +117,17 @@ class DemoCreateCommandTest extends TestCase
         $this->assertTrue(Party::withoutGlobalScopes()->where('shop_id', $shop->id)->where('is_customer', true)->pluck('name')->every(fn ($n) => str_starts_with($n, 'ডেমো')));
         $this->assertGreaterThanOrEqual(40, $count(Item::class));
         $this->assertGreaterThanOrEqual(15, $count(Invoice::class));
-        $this->assertSame(1, Invoice::withoutGlobalScopes()->whereIn('shop_id', $ids)->where('status', 'cancelled')->count());
+        $this->assertSame(2, Invoice::withoutGlobalScopes()->whereIn('shop_id', $ids)->where('status', 'cancelled')->count(), 'one gold and one ornament invoice are cancelled');
+        // the large sample at the real default scale (docs/jewellery/14_DEMO_ACCOUNT.md)
+        $this->assertGreaterThanOrEqual(240, $count(Item::class));
+        $this->assertSame(300, OrnamentProduct::withoutGlobalScopes()->where('business_id', $shop->id)->count());
+        $pieces = (int) DB::table('ornament_stocks')->where('business_id', $shop->id)->sum('quantity');
+        $this->assertGreaterThan(3000, $pieces, 'several thousand ornament pieces');
+        $this->assertGreaterThanOrEqual(20, InvoiceOrnamentLine::whereIn('shop_id', $ids)->distinct()->count('invoice_id'));
+        $this->assertGreaterThanOrEqual(1, Invoice::withoutGlobalScopes()->whereIn('shop_id', $ids)->whereHas('lines')->whereHas('ornamentLines')->count(), 'a mixed invoice');
+        $this->assertGreaterThan(0, DB::table('ornament_stocks')->where('shop_id', $branch->id)->sum('quantity'));
+        $this->assertTrue((bool) data_get($shop->fresh()->settings, 'demo.complete'));
+        $this->assertTrue($shop->hasFeature('ornaments'));
         $this->assertGreaterThanOrEqual(3, OldGoldTransaction::withoutGlobalScopes()->whereIn('shop_id', $ids)->where('type', 'purchase')->count());
         $this->assertSame(2, $count(Mortgage::class));
         $this->assertSame(2, $count(WorkOrder::class));
@@ -140,6 +153,10 @@ class DemoCreateCommandTest extends TestCase
             $rec = StockReport::build($scope, $today)['reconciliation'];
             $this->assertTrue($rec['matches'], 'branch '.($b ?? 'all').': '.json_encode($rec));
             $this->assertSame('0.00000', $rec['difference']);
+            if ($b === null) {
+                $orn = StockReport::build($scope, $today)['ornaments']['reconciliation'];
+                $this->assertTrue($orn['matches'], json_encode($orn));
+            }
         }
         Tenancy::clear();
 
@@ -175,5 +192,80 @@ class DemoCreateCommandTest extends TestCase
         $this->assertSame(1, $code);
         $this->assertStringContainsString('already used', $out);
         $this->assertSame(0, Shop::withoutGlobalScopes()->where('account_type', 'demo')->count());
+    }
+    public function test_two_demo_businesses_side_by_side_are_isolated(): void
+    {
+        $a = Artisan::call('zaylotix:demo:create', ['--force' => true, '--scale' => 5, '--owner-phone' => '01700000001', '--name' => 'Jorowa House (ডেমো)', '--name-en' => 'Jorowa House (demo)']);
+        $this->assertSame(0, $a, Artisan::output());
+        $b = Artisan::call('zaylotix:demo:create', ['--force' => true, '--scale' => 5, '--owner-phone' => '01700000002', '--name' => 'New Zarif (ডেমো)', '--name-en' => 'New Zarif (demo)']);
+        $this->assertSame(0, $b, Artisan::output());
+
+        $one = Shop::withoutGlobalScopes()->where('phone', '01700000001')->firstOrFail();
+        $two = Shop::withoutGlobalScopes()->where('phone', '01700000002')->firstOrFail();
+        $this->assertSame('Jorowa House (ডেমো)', $one->name);
+        $this->assertSame('New Zarif (demo)', $two->name_en);
+        foreach ([$one, $two] as $shop) {
+            $this->assertSame('demo', $shop->account_type);
+            $this->assertTrue((bool) data_get($shop->settings, 'demo.is_demo'));
+            $this->assertTrue((bool) data_get($shop->settings, 'demo.complete'));
+            $this->assertTrue($shop->hasFeature('ornaments'));
+            $this->assertSame(15, OrnamentProduct::withoutGlobalScopes()->where('business_id', $shop->id)->count());   // 5 % of 300
+        }
+        // nothing of one business points at the other
+        $ids1 = Shop::withoutGlobalScopes()->where('id', $one->id)->orWhere('parent_shop_id', $one->id)->pluck('id')->all();
+        $this->assertSame(0, DB::table('ornament_stocks')->where('business_id', $two->id)->whereIn('shop_id', $ids1)->count());
+        $this->assertSame(0, DB::table('invoices')->where('business_id', $two->id)->whereIn('shop_id', $ids1)->count());
+        $this->assertSame(0, DB::table('items')->where('business_id', $two->id)->whereIn('shop_id', $ids1)->count());
+        $this->assertSame(0, Artisan::call('zaylotix:ledger:verify'), Artisan::output());
+        $this->assertSame(0, Artisan::call('zaylotix:integrity:verify'), Artisan::output());
+        foreach ([$one, $two] as $shop) {
+            Account::flushCache();
+            Tenancy::set($shop->id);
+            $this->assertTrue((new LedgerService)->trialBalance(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Dhaka')))->isBalanced());
+            $ids = Shop::withoutGlobalScopes()->where('id', $shop->id)->orWhere('parent_shop_id', $shop->id)->pluck('id')->all();
+            $scope = ReportScope::make($shop->id, null, $ids, now('Asia/Dhaka')->subDays(60)->toDateString(), ReportScope::today());
+            $report = StockReport::build($scope, ReportScope::today());
+            $this->assertTrue($report['reconciliation']['matches']);
+            $this->assertTrue($report['ornaments']['reconciliation']['matches'], json_encode($report['ornaments']['reconciliation']));
+            Tenancy::clear();
+        }
+
+        // the same name again is refused; the same phone too
+        $this->assertSame(1, Artisan::call('zaylotix:demo:create', ['--force' => true, '--scale' => 5, '--owner-phone' => '01700000003', '--name' => 'New Zarif (ডেমো)']));
+        $this->assertStringContainsString('already exists', Artisan::output());
+        $this->assertSame(1, Artisan::call('zaylotix:demo:create', ['--force' => true, '--scale' => 5, '--owner-phone' => '01700000001', '--name' => 'Third (ডেমো)']));
+        $this->assertSame(2, Shop::withoutGlobalScopes()->whereNull('parent_shop_id')->where('account_type', 'demo')->count());
+    }
+
+    public function test_a_name_without_demo_gets_marked_and_bad_options_are_refused(): void
+    {
+        $this->assertSame(1, Artisan::call('zaylotix:demo:create', ['--force' => true, '--scale' => 0, '--owner-phone' => '01700000004']));
+        $this->assertSame(0, Artisan::call('zaylotix:demo:create', ['--force' => true, '--scale' => 1, '--owner-phone' => '01700000004', '--name' => 'রূপা জুয়েলার্স']), Artisan::output());
+        $shop = Shop::withoutGlobalScopes()->where('phone', '01700000004')->firstOrFail();
+        $this->assertSame('রূপা জুয়েলার্স (ডেমো)', $shop->name);
+        $this->assertSame('রূপা জুয়েলার্স (ডেমো)', $shop->name_en);
+    }
+
+    public function test_a_failure_in_the_large_sample_leaves_a_clearly_incomplete_demo(): void
+    {
+        // the bulk stock runs in short transactions after the base sample: a failure there is reported, not hidden
+        \App\Support\Sales\InvoiceService::$afterJournal = function ($invoice) {
+            if (DB::table('invoice_ornament_lines')->where('invoice_id', $invoice->id)->exists()) {
+                throw new \RuntimeException('simulated failure');
+            }
+        };
+        try {
+            $code = Artisan::call('zaylotix:demo:create', ['--force' => true, '--scale' => 2, '--owner-phone' => '01700000005', '--name' => 'Broken (ডেমো)']);
+        } finally {
+            \App\Support\Sales\InvoiceService::$afterJournal = null;
+        }
+        $out = Artisan::output();
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('did not finish', $out);
+        $shop = Shop::withoutGlobalScopes()->where('phone', '01700000005')->firstOrFail();
+        $this->assertFalse((bool) data_get($shop->settings, 'demo.complete'));
+        $this->assertSame(0, Artisan::call('zaylotix:ledger:verify'), Artisan::output());
+        $this->assertSame(1, Artisan::call('zaylotix:demo:create', ['--force' => true, '--scale' => 2, '--owner-phone' => '01700000006', '--name' => 'Broken (ডেমো)']));
+        $this->assertStringContainsString('INCOMPLETE', Artisan::output());
     }
 }

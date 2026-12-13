@@ -54,7 +54,7 @@ function printNow() { if (typeof window !== 'undefined') window.print(); }
             <p>{{ t('print.customer') }}: {{ invoice.party ? invoice.party.name : t('invoices.walkIn') }}<template v-if="invoice.party?.phone"> · {{ plain(invoice.party.phone) }}</template></p>
         </header>
 
-        <table v-if="!thermal" class="inv-lines">
+        <table v-if="!thermal && invoice.lines.length" class="inv-lines">
             <thead><tr><th>{{ t('sales.item') }}</th><th>{{ t('sales.purity') }}</th><th>{{ t('sales.gross') }}</th><th>{{ t('sales.net') }}</th><th class="r">{{ t('pos.rate') }}</th><th class="r">{{ t('sales.goldValue') }}</th><th class="r">{{ t('sales.wastage') }}</th><th class="r">{{ t('sales.making') }}</th><th class="r">{{ t('sales.stone') }}</th><th class="r">{{ t('sales.discount') }}</th><th class="r">{{ t('sales.tax') }}</th><th class="r">{{ t('sales.lineTotal') }}</th></tr></thead>
             <tbody>
                 <tr v-for="l in invoice.lines" :key="l.id">
@@ -67,7 +67,7 @@ function printNow() { if (typeof window !== 'undefined') window.print(); }
                 </tr>
             </tbody>
         </table>
-        <div v-else class="inv-roll">
+        <div v-else-if="thermal" class="inv-roll">
             <div v-for="l in invoice.lines" :key="l.id" class="inv-roll-line">
                 <div><b>{{ l.tag_no }}</b> {{ l.name }} · {{ l.purity_code }}</div>
                 <div>{{ t('sales.net') }}: {{ grams(l.net) }} ({{ words(l.net) }})</div>
@@ -81,6 +81,28 @@ function printNow() { if (typeof window !== 'undefined') window.print(); }
                 <div class="row"><b>{{ t('sales.lineTotal') }}</b><b>{{ money(l.line_total) }}</b></div>
             </div>
         </div>
+
+        <section v-if="invoice.ornament_lines?.length" class="inv-og">
+            <h3>{{ t('orn.inv.section') }}</h3>
+            <table v-if="!thermal" class="inv-lines">
+                <thead><tr><th>{{ t('sales.item') }}</th><th class="r">{{ t('orn.inv.qty') }}</th><th class="r">{{ t('orn.inv.unit') }}</th><th class="r">{{ t('sales.subtotal') }}</th><th class="r">{{ t('sales.discount') }}</th><th class="r">{{ t('sales.tax') }}</th><th class="r">{{ t('sales.lineTotal') }}</th></tr></thead>
+                <tbody>
+                    <tr v-for="o in invoice.ornament_lines" :key="`o${o.id}`">
+                        <td>{{ o.code }} {{ o.name }}</td><td class="r">{{ plain(String(o.quantity)) }}</td><td class="r">{{ money(o.unit_price) }}</td>
+                        <td class="r">{{ money(o.subtotal) }}</td><td class="r">{{ money(o.line_discount) }}</td><td class="r">{{ money(o.tax) }}</td><td class="r"><b>{{ money(o.line_total) }}</b></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div v-else class="inv-roll">
+                <div v-for="o in invoice.ornament_lines" :key="`o${o.id}`" class="inv-roll-line">
+                    <div><b>{{ o.code }}</b> {{ o.name }}</div>
+                    <div class="row"><span>{{ plain(String(o.quantity)) }} × {{ money(o.unit_price) }}</span><span>{{ money(o.subtotal) }}</span></div>
+                    <div v-if="nonZero(o.line_discount)" class="row"><span>{{ t('sales.discount') }}</span><span>−{{ money(o.line_discount) }}</span></div>
+                    <div v-if="nonZero(o.tax)" class="row"><span>{{ t('sales.tax') }}</span><span>{{ money(o.tax) }}</span></div>
+                    <div class="row"><b>{{ t('sales.lineTotal') }}</b><b>{{ money(o.line_total) }}</b></div>
+                </div>
+            </div>
+        </section>
 
         <section v-if="invoice.old_gold" class="inv-og">
             <h3>{{ t('invoices.oldGold') }} · {{ t('invoices.oldGoldNo', { number: invoice.old_gold.number }) }}</h3>

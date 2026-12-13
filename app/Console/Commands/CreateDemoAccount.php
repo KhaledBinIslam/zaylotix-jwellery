@@ -22,6 +22,7 @@ use App\Support\LedgerScreens\LedgerActions;
 use App\Support\Math\Decimal;
 use App\Support\Mortgage\MortgageService;
 use App\Support\OldGold\OldGoldService;
+use App\Support\Ornaments\OrnamentService;
 use App\Support\Orders\OrderService;
 use App\Support\Safety\DatabaseGuard;
 use App\Support\Safety\DatabaseSafetyException;
@@ -52,8 +53,11 @@ use Illuminate\Support\Str;
 class CreateDemoAccount extends Command
 {
     protected $signature = 'zaylotix:demo:create
+        {--name= : Shop name in Bangla (default ডেমো জুয়েলার্স); "ডেমো" is added if missing}
+        {--name-en= : Shop name in English (default: Demo Jewellers (sample data), or the Bangla name)}
         {--owner-phone=01700000000 : Sign-in phone of the demo owner (must be unused)}
         {--months=6 : Subscription length in months}
+        {--scale=100 : (testing) percent of the large sample stock to create, 1-100}
         {--force : Do not ask for confirmation}';
 
     protected $description = 'Create a demo jewellery business (all features, sample data, clearly marked) for trying the product.';
@@ -69,7 +73,27 @@ class CreateDemoAccount extends Command
         'mortgage' => ['বন্ধক', 'Mortgage'],
         'karigar' => ['কারিগর', 'Karigar'],
         'custom_orders' => ['অর্ডার', 'Custom orders'],
+        'ornaments' => ['অর্নামেন্টস', 'Ornaments'],
     ];
+
+    /** Large sample volumes at --scale=100 (on top of the 40 base pieces). */
+    public const BULK_GOLD = 210;
+
+    public const BULK_ORNAMENTS = 300;
+
+    public const BULK_ORNAMENT_INVOICES = 24;
+
+    private const CHUNK = 25;
+
+    private string $nameBn = self::NAME_BN;
+
+    private string $nameEn = self::NAME_EN;
+
+    /** @var list<int> bulk gold pieces still at the main shop (for mixed invoices) */
+    private array $bulkGold = [];
+
+    /** @var list<int> ornament product ids */
+    private array $ornaments = [];
 
     private Shop $shop;
 
@@ -106,6 +130,21 @@ class CreateDemoAccount extends Command
 
         $phone = trim((string) $this->option('owner-phone'));
         $months = (int) $this->option('months');
+        $scale = (int) $this->option('scale');
+        if ($scale < 1 || $scale > 100) {
+            $this->error('--scale must be between 1 and 100.');
+
+            return self::FAILURE;
+        }
+        $givenBn = trim((string) $this->option('name'));
+        $givenEn = trim((string) $this->option('name-en'));
+        if (mb_strlen($givenBn) > 120 || mb_strlen($givenEn) > 120) {
+            $this->error('--name and --name-en take at most 120 characters.');
+
+            return self::FAILURE;
+        }
+        $this->nameBn = $givenBn === '' ? self::NAME_BN : (str_contains($givenBn, 'ডেমো') ? $givenBn : $givenBn.' (ডেমো)');
+        $this->nameEn = $givenEn !== '' ? (stripos($givenEn, 'demo') !== false ? $givenEn : $givenEn.' (demo)') : ($givenBn === '' ? self::NAME_EN : $this->nameBn);
         if (! preg_match('/^01\d{9}$/', $phone)) {
             $this->error('--owner-phone must be a Bangladeshi mobile number like 01700000000.');
 
@@ -117,10 +156,11 @@ class CreateDemoAccount extends Command
             return self::FAILURE;
         }
 
-        if ($existing = self::existingDemo()) {
-            $this->error("A demo business already exists: {$existing->name} (#{$existing->id}).");
+        if ($existing = self::existingDemo($this->nameBn)) {
+            $state = data_get($existing->settings, 'demo.complete', true) ? '' : ' (INCOMPLETE: an earlier run failed part-way)';
+            $this->error("A demo business with this name already exists: {$existing->name} (#{$existing->id}){$state}.");
             $this->line('There is no --replace: its history (invoices, journals, stock movements…) is append-only and cannot be deleted.');
-            $this->line('Deactivate it from the Admin console instead.');
+            $this->line('Use another --name, or deactivate it from the Admin console.');
 
             return self::FAILURE;
         }
@@ -131,7 +171,7 @@ class CreateDemoAccount extends Command
         }
 
         if (! $this->option('force')) {
-            if (! $this->input->isInteractive() || ! $this->confirm('Create the demo business "'.self::NAME_EN."\" with sample data in '".($config['database'] ?? '?')."'?", false)) {
+            if (! $this->input->isInteractive() || ! $this->confirm('Create the demo business "'.$this->nameEn."\" with sample data in '".($config['database'] ?? '?')."'?", false)) {
                 $this->warn('Cancelled (pass --force to run without asking). Nothing was changed.');
 
                 return self::FAILURE;
@@ -139,16 +179,35 @@ class CreateDemoAccount extends Command
         }
 
         $passwords = [];
+        $started = microtime(true);
+        $base = false;
         try {
+            // 1) the business, people and the small rich sample: ONE transaction (any failure leaves nothing behind)
+            $this->line('Creating the demo business and the base sample…');
             DB::transaction(function () use ($phone, $months, &$passwords) {
                 $passwords = $this->build($phone, $months);
             });
+            $base = true;
+            // 2) the large stock and the extra invoices: many SHORT transactions (no transaction MariaDB has to hold for minutes)
+            $this->bulk($scale);
+            $this->markComplete();
+        } catch (\Throwable $e) {
+            if ($base) {
+                $this->error('The demo business '.$this->nameEn." (#{$this->shop->id}) was created, but the large sample did not finish: ".$e->getMessage());
+                $this->line('It is marked settings.demo.complete = false (the Admin console and a second run show it as INCOMPLETE).');
+                $this->line('Its records are consistent (every step that finished posted balanced journals), but the sample is partial.');
+                $this->line('What to do: deactivate it from the Admin console, then run again with another --owner-phone and --name.');
+            } else {
+                $this->error('Creating the demo failed and nothing was changed: '.$e->getMessage());
+            }
+
+            return self::FAILURE;
         } finally {
             Auth::guard('web')->forgetUser();
             Tenancy::clear();
         }
 
-        $this->info('Demo business created: '.self::NAME_EN." (#{$this->shop->id}), branch #{$this->branch->id}.");
+        $this->info('Demo business created: '.$this->nameEn." (#{$this->shop->id}), branch #{$this->branch->id}, in ".round(microtime(true) - $started).' s.');
         $this->line('Subscription: '.$this->shop->subscription_start->toDateString().' → '.$this->shop->subscription_expiry->toDateString().' (account type demo, excluded from revenue stats).');
         $this->line('Sign in at '.url('/login').' with the phone and password below. Passwords are shown ONCE and stored only as hashes:');
         foreach ($passwords as [$role, $p, $pw]) {
@@ -158,10 +217,10 @@ class CreateDemoAccount extends Command
         return self::SUCCESS;
     }
 
-    /** The existing demo business (main shop), if any. */
-    public static function existingDemo(): ?Shop
+    /** An existing demo business (main shop) with this name, if any. Several demos may exist side by side. */
+    public static function existingDemo(string $name = self::NAME_BN): ?Shop
     {
-        return Shop::withoutGlobalScopes()->whereNull('parent_shop_id')->where('account_type', 'demo')->get()
+        return Shop::withoutGlobalScopes()->whereNull('parent_shop_id')->where('account_type', 'demo')->where('name', $name)->get()
             ->first(fn (Shop $s) => (bool) data_get($s->settings, 'demo.is_demo'));
     }
 
@@ -180,6 +239,8 @@ class CreateDemoAccount extends Command
     private function build(string $phone, int $months): array
     {
         Account::flushCache();
+        // a command instance can be run more than once in one process (Artisan::call): start from a clean slate
+        $this->staff = $this->customers = $this->suppliers = $this->karigars = $this->items = $this->bulkGold = $this->ornaments = [];
         $today = now('Asia/Dhaka')->startOfDay();
 
         foreach (self::MODULES as $key => [$bn, $en]) {
@@ -189,13 +250,13 @@ class CreateDemoAccount extends Command
 
         $ownerPw = self::generatePassword();
         $this->shop = ShopProvisioner::provisionKeepingTenancy([
-            'name' => self::NAME_BN, 'name_en' => self::NAME_EN, 'phone' => $phone, 'owner_name' => 'ডেমো মালিক',
+            'name' => $this->nameBn, 'name_en' => $this->nameEn, 'phone' => $phone, 'owner_name' => 'ডেমো মালিক',
             'area' => 'ডেমো এলাকা', 'address' => 'ডেমো ঠিকানা (নমুনা তথ্য)', 'lang' => 'bn',
             'plan' => 'trial', 'account_type' => 'demo', 'monthly_fee' => null, 'staff_limit' => 5, 'status' => 'active',
             'subscription_start' => $today->toDateString(), 'subscription_expiry' => $today->copy()->addMonthsNoOverflow($months)->toDateString(),
             'onboarded_at' => now(),
             'settings' => [
-                'demo' => ['is_demo' => true, 'created_at' => now()->toIso8601String(), 'vat_note' => 'ডেমো সেটিং: ভ্যাট ৫% (সব কিছুর ওপর), ১০ টাকায় রাউন্ড'],
+                'demo' => ['is_demo' => true, 'complete' => false, 'created_at' => now()->toIso8601String(), 'vat_note' => 'ডেমো সেটিং: ভ্যাট ৫% (সব কিছুর ওপর), ১০ টাকায় রাউন্ড'],
                 'pricing' => ['vat_rate' => '5', 'vat_base' => 'all', 'round_step' => '10'],
                 'oldgold' => ['deduction_percent' => '5'],
                 'inventory' => ['require_adjust_approval' => true],
@@ -204,7 +265,7 @@ class CreateDemoAccount extends Command
         $this->owner = User::withoutGlobalScopes()->where('shop_id', $this->shop->id)->where('role', 'owner')->firstOrFail();
 
         $this->branch = Shop::create([
-            'parent_shop_id' => $this->shop->id, 'name' => self::NAME_BN.' — ডেমো শাখা', 'name_en' => 'Demo Jewellers — demo branch',
+            'parent_shop_id' => $this->shop->id, 'name' => $this->nameBn.' — ডেমো শাখা', 'name_en' => $this->nameEn.' — demo branch',
             'phone' => $this->freePhone('0170000'), 'owner_name' => 'ডেমো মালিক', 'area' => 'ডেমো এলাকা ২', 'lang' => 'bn',
             'plan' => 'trial', 'account_type' => 'demo', 'status' => 'active',
             'subscription_start' => $this->shop->subscription_start, 'subscription_expiry' => $this->shop->subscription_expiry,
@@ -574,7 +635,7 @@ class CreateDemoAccount extends Command
         foreach ([[0, 'reminder'], [2, 'reminder'], [3, 'birthday']] as [$ci, $purpose]) {
             $this->as($this->owner);
             $p = $this->customers[$ci];
-            Halkhata::log($p, $this->owner, $purpose, 'copied', 'default', "প্রিয় {$p->name}, এটি একটি ডেমো বার্তা (নমুনা তথ্য) — ".self::NAME_BN, $p->phone, 'copied');
+            Halkhata::log($p, $this->owner, $purpose, 'copied', 'default', "প্রিয় {$p->name}, এটি একটি ডেমো বার্তা (নমুনা তথ্য) — ".$this->nameBn, $p->phone, 'copied');
         }
     }
 
@@ -584,5 +645,192 @@ class CreateDemoAccount extends Command
         $ledger = new LedgerService;
         $closing = (new KhataBook($ledger))->day($date, false)['closing'];
         (new LedgerActions($ledger))->closeDay($date, $closing, null, $this->owner);
+    }
+
+    // ================================================================== large sample (chunked)
+
+    /**
+     * About 210 more gold pieces, about 300 ornament products with several thousand pieces, a few ornaments sent to the
+     * branch, and ornament / mixed invoices — at --scale percent. Each chunk is its own short transaction.
+     */
+    private function bulk(int $scale): void
+    {
+        $n = fn (int $full, int $min) => max($min, intdiv($full * $scale, 100));
+        $this->bulkGold($n(self::BULK_GOLD, 4));
+        $this->bulkOrnaments($n(self::BULK_ORNAMENTS, 8));
+        $this->ornamentsToBranch();
+        $this->ornamentSales($n(self::BULK_ORNAMENT_INVOICES, 6));
+    }
+
+    private function markComplete(): void
+    {
+        $settings = $this->shop->fresh()->settings ?? [];
+        data_set($settings, 'demo.complete', true);
+        $this->shop->forceFill(['settings' => $settings])->save();
+    }
+
+    /** Run $fn for 0..$total-1 in transactions of CHUNK, printing progress. */
+    private function chunked(string $label, int $total, callable $fn): void
+    {
+        for ($from = 0; $from < $total; $from += self::CHUNK) {
+            $to = min($total, $from + self::CHUNK);
+            DB::transaction(function () use ($from, $to, $fn) {
+                for ($i = $from; $i < $to; $i++) {
+                    $fn($i);
+                }
+            });
+            Account::flushCache();
+            $this->line(sprintf('  %s %d/%d', $label, $to, $total));
+        }
+    }
+
+    /** Milligram integer → "g.mmm" gram string (no float anywhere). */
+    private static function grams(int $mg): string
+    {
+        return intdiv($mg, 1000).'.'.str_pad((string) ($mg % 1000), 3, '0', STR_PAD_LEFT);
+    }
+
+    private function bulkGold(int $total): void
+    {
+        // [category code, Bangla, English, min mg, max mg] — realistic weights for a Bangladeshi shop
+        $cats = [
+            ['ring', 'আংটি', 'Ring', 2000, 6500], ['necklace', 'হার', 'Necklace', 15000, 45000], ['bangle', 'চুড়ি', 'Bangle', 8000, 25000],
+            ['chain', 'চেইন', 'Chain', 4000, 16000], ['earring', 'কানের দুল', 'Earring', 2000, 8000], ['pendant', 'লকেট', 'Pendant', 1500, 5500],
+            ['bracelet', 'ব্রেসলেট', 'Bracelet', 6000, 15000], ['nose-pin', 'নাকফুল', 'Nose pin', 300, 1200], ['other', 'ব্রাইডাল সেট', 'Bridal set', 40000, 90000],
+        ];
+        $designs = [['ফুলেল', 'Floral'], ['রাজকীয়', 'Royal'], ['হালকা', 'Light'], ['নকশি', 'Nakshi'], ['মিনাকারি', 'Meenakari'],
+            ['পাথর বসানো', 'Stone-set'], ['অ্যান্টিক', 'Antique'], ['টুইস্ট', 'Twist'], ['বলের', 'Ball'], ['পাতা নকশা', 'Leaf']];
+        $purities = ['22K', '22K', '21K', '18K', '22K', '21K'];
+        $perGramCost = ['22K' => '9400', '21K' => '8900', '18K' => '7600'];   // SAMPLE cost per gram
+        $this->as($this->owner);
+
+        $this->chunked('gold pieces', $total, function (int $i) use ($cats, $designs, $purities, $perGramCost) {
+            [$code, $bn, $en, $min, $max] = $cats[$i % count($cats)];
+            [$dBn, $dEn] = $designs[intdiv($i, count($cats)) % count($designs)];
+            $purity = $purities[$i % count($purities)];
+            $gross = self::grams($min + (($i * 7919 + 13) % ($max - $min)));
+            $attrs = [
+                'category_id' => $this->category($code), 'purity_id' => $this->purity($purity), 'gross_weight' => $gross,
+                'name_bn' => "{$dBn} {$bn}", 'name_en' => "{$dEn} {$en}", 'notes' => 'নমুনা তথ্য',
+                'cost_price' => Decimal::of($gross)->mul($perGramCost[$purity])->round(0)->toScale(2),
+            ];
+            $attrs += in_array($code, ['necklace', 'other'], true)
+                ? ['making_type' => 'fixed', 'making_value' => (string) (8000 + 1000 * ($i % 5))]
+                : ['making_type' => 'per_gram', 'making_value' => (string) (400 + 50 * ($i % 6)), 'wastage_type' => 'percent', 'wastage_value' => (string) (6 + $i % 4)];
+            if ($i % 9 === 4 && $code !== 'nose-pin') {
+                $attrs['stone_weight'] = '0.200';
+                $attrs['stone_charge'] = '2500';
+            }
+            if ($i % 4 === 3) {
+                $attrs['source'] = 'purchase';
+                $attrs['paid_with'] = ['cash', 'bank', 'credit'][$i % 3];
+                $attrs['supplier_party_id'] = $this->suppliers[$i % 2]->id;
+            } else {
+                $attrs['source'] = 'opening';
+            }
+            $this->bulkGold[] = StockService::receive($attrs, $this->owner->id)->id;
+        });
+    }
+
+    private function bulkOrnaments(int $total): void
+    {
+        // [Bangla, English, lowest sale price, highest, step] — SAMPLE prices in taka per piece (a pair for churi)
+        $cats = [
+            ['ব্রাইডাল সেট', 'Bridal set', 3500, 12000, 250], ['চোকার', 'Choker', 800, 2800, 100], ['জড়োয়া হার', 'Jorowa necklace', 1500, 6000, 250],
+            ['কুন্দন সেট', 'Kundan set', 2500, 8500, 250], ['মুক্তার মালা', 'Pearl mala', 600, 2600, 100], ['চুড়ি (জোড়া)', 'Churi (pair)', 150, 650, 50],
+            ['বালা', 'Bala', 400, 1600, 100], ['ঝুমকা', 'Jhumka', 250, 1250, 50], ['কানের দুল', 'Earrings', 150, 850, 50],
+            ['টিকলি', 'Tikli', 200, 900, 50], ['নথ', 'Nath', 150, 750, 50], ['পায়েল', 'Payel', 300, 1300, 50],
+            ['আংটি', 'Ring', 100, 500, 50], ['ব্রেসলেট', 'Bracelet', 250, 950, 50], ['টায়রা ও সিঁথি', 'Tiara & sinthi', 500, 2000, 100],
+        ];
+        $designs = ['গোল্ডেন', 'রূপালি', 'লাল পাথর', 'সবুজ পাথর', 'মুক্তা বসানো', 'মিনাকারি', 'অ্যান্টিক', 'রোজ গোল্ড', 'নীল পাথর', 'সাদা পাথর',
+            'কপার', 'ফুলেল', 'রাজকীয়', 'হালকা', 'ভারী', 'মেরুন', 'ময়ূর নকশা', 'চাঁদ নকশা', 'পোলকি', 'কাচের'];
+        $this->as($this->owner);
+
+        $this->chunked('ornament products', $total, function (int $i) use ($cats, $designs) {
+            [$bn, $en, $min, $max, $step] = $cats[$i % count($cats)];
+            $design = $designs[intdiv($i, count($cats)) % count($designs)];
+            $steps = intdiv($max - $min, $step) + 1;
+            $sale = $min + (($i * 7) % $steps) * $step;
+            $cost = intdiv($sale * 58, 100);                              // whole taka, integer arithmetic
+            $qty = $i % 13 === 5 ? 2 : 4 + ($i * 7) % 24;                 // 2..27 pieces; every 13th is low
+            $p = OrnamentService::createProduct([
+                'name_bn' => "{$design} {$bn}", 'name_en' => "{$en} ".($i + 1), 'category' => $bn,
+                'sale_price' => (string) $sale, 'cost_price' => (string) $cost, 'low_stock_level' => '5',
+            ], $this->owner);
+            $receive = ['client_uuid' => $this->uuid(), 'quantity' => (string) $qty, 'unit_cost' => (string) $cost, 'source' => 'opening'];
+            if ($i % 5 === 4) {
+                $receive = ['source' => 'purchase', 'paid_with' => ['cash', 'bank', 'credit', 'bkash'][$i % 4], 'supplier_party_id' => $this->suppliers[$i % 2]->id] + $receive;
+            }
+            OrnamentService::receive($p, $receive, $this->owner);
+            $this->ornaments[] = $p->id;
+        });
+    }
+
+    private function ornamentsToBranch(): void
+    {
+        $this->as($this->owner);
+        $sent = 0;
+        DB::transaction(function () use (&$sent) {
+            foreach ($this->ornaments as $id) {
+                if ($sent >= 6) {
+                    break;
+                }
+                if (OrnamentService::quantityAt($id, $this->shop->id) >= 6) {
+                    OrnamentService::transfer(\App\Models\OrnamentProduct::findOrFail($id), $this->branch->id, '3', $this->uuid(), $this->owner, 'ডেমো: শাখায় পাঠানো');
+                    $sent++;
+                }
+            }
+        });
+        $this->line("  ornaments sent to the branch: {$sent} products");
+    }
+
+    private function ornamentSales(int $total): void
+    {
+        $methods = ['cash', 'bkash', 'card', 'nagad', 'bank'];
+        $pick = function (int $k, int $shopId): ?array {
+            $count = count($this->ornaments);
+            for ($t = 0; $t < $count; $t++) {
+                $id = $this->ornaments[($k * 11 + $t) % $count];
+                $have = OrnamentService::quantityAt($id, $shopId);
+                if ($have >= 1) {
+                    return ['product_id' => $id, 'quantity' => (string) min($have, 1 + $k % 2)];
+                }
+            }
+
+            return null;
+        };
+
+        $this->chunked('ornament / mixed invoices', $total, function (int $k) use ($methods, $pick, $total) {
+            $atBranch = $k === $total - 1;
+            $at = $atBranch ? $this->branch : $this->shop;
+            $this->as($this->owner, $at);
+            $first = $pick($k, $at->id);
+            if ($first === null) {
+                return;
+            }
+            $rows = [$first];
+            if ($k % 5 === 1 && ($second = $pick($k + 7, $at->id)) && $second['product_id'] !== $first['product_id']) {
+                $rows[] = $second;
+            }
+            if ($k % 6 === 2) {
+                $rows[0]['discount'] = '50';
+            }
+            $input = ['ornaments' => $rows];
+            if (! $atBranch && $k % 7 === 3 && $this->bulkGold !== []) {
+                $input['items'] = [['item_id' => array_pop($this->bulkGold)]];   // a mixed invoice: gold + ornaments
+            }
+            $grand = Decimal::of(InvoiceService::quote($input)['totals']['grand_total']);
+            $party = $this->customers[$k % count($this->customers)];
+            if ($k === 4) {   // on credit: part paid, the rest due from the customer
+                $input += ['party_id' => $party->id, 'payments' => [['method' => 'cash', 'amount' => $grand->sub($grand->div(2, 0))->toScale(2)]]];
+            } else {
+                $input += ['party_id' => $k % 3 === 0 ? null : $party->id, 'payments' => [['method' => $methods[$k % count($methods)], 'amount' => $grand->toScale(2)]]];
+            }
+            $invoice = InvoiceService::issue($input + ['client_uuid' => $this->uuid(), 'expected_total' => $grand->toScale(2)], $this->owner);
+            if ($k === 5) {
+                InvoiceService::cancel($invoice->fresh(), 'ডেমো: ভুল অর্নামেন্ট বিল করা হয়েছিল', $this->owner);
+            }
+        });
+        $this->as($this->owner);
     }
 }

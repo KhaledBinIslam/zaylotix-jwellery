@@ -36,6 +36,7 @@ return [
         \App\Support\Dashboard\LedgerWidgets::class,
         \App\Support\Dashboard\SalesWidgets::class,
         \App\Support\Dashboard\StockWidgets::class,
+        \App\Support\Dashboard\OrnamentWidgets::class,
         \App\Support\Dashboard\MortgageWidgets::class,
     ],
 
@@ -75,6 +76,11 @@ return [
         'stock_transfers' => ['business_id'],
         'invoice_lines' => ['shop_id'],
         'invoice_payments' => ['shop_id'],
+        // ornaments (docs/jewellery/15_ORNAMENTS.md)
+        'ornament_products' => ['business_id'],
+        'ornament_stocks' => ['shop_id', 'business_id'],
+        'ornament_movements' => ['shop_id', 'business_id'],
+        'invoice_ornament_lines' => ['shop_id'],
     ],
 
     // Rows the SYSTEM creates for a business when it is provisioned (purity list, chart of accounts, default item
@@ -119,5 +125,7 @@ return [
         'custom_orders' => ['custom_orders_guard_update', 'custom_orders_no_delete'],
         'custom_order_payments' => ['custom_order_payments_no_update', 'custom_order_payments_no_delete'],
         'customer_messages' => ['customer_messages_no_update', 'customer_messages_no_delete'],
+        'ornament_movements' => ['ornament_movements_no_update', 'ornament_movements_no_delete'],
+        'invoice_ornament_lines' => ['invoice_ornament_lines_no_update', 'invoice_ornament_lines_no_delete'],
     ],
 ];

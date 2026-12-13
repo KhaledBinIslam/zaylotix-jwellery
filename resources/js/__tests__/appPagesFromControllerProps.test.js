@@ -12,6 +12,7 @@ import Login from '@/Pages/App/Auth/Login.vue';
 import Home from '@/Pages/App/Home.vue';
 import Rates from '@/Pages/App/Rates/Index.vue';
 import Calculator from '@/Pages/App/Calculator/Index.vue';
+import Converter from '@/Pages/App/Converter/Index.vue';
 import Staff from '@/Pages/App/Staff/Index.vue';
 import Settings from '@/Pages/App/Settings/Index.vue';
 import Activity from '@/Pages/App/Activity/Index.vue';
@@ -21,6 +22,7 @@ vi.mock('@inertiajs/vue3', () => import('./support/inertiaMock.js'));
 const dir = process.env.INERTIA_FIXTURES;
 const pages = [
     ['App_Auth_Login', Login], ['App_Home', Home], ['App_Rates_Index', Rates], ['App_Calculator_Index', Calculator],
+    ['App_Converter_Index', Converter],
     ['App_Staff_Index', Staff], ['App_Settings_Index', Settings], ['App_Activity_Index', Activity],
 ];
 
@@ -50,6 +52,7 @@ describe.skipIf(!dir || !existsSync(dir))('shop-app pages render with the real c
                 App_Home: ['রহমান জুয়েলার্স', '৳১,১৮,৫০০', '০.৪২%', 'প্রতি ভরি'],
                 App_Rates_Index: ['১,১৮,৫০০', '১,১২,৫০০'],
                 App_Calculator_Index: ['২২ ক্যারেট'],
+                App_Converter_Index: ['ক্যারেট কনভার্টার', '২২K'],
                 App_Staff_Index: ['Karim'],
                 App_Settings_Index: ['রহমান জুয়েলার্স'],
                 App_Activity_Index: ['Updated 22K rate', 'Added staff Karim'],

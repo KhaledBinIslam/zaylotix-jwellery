@@ -52,6 +52,9 @@ final class ChartOfAccountsTemplate
 
     public const INVENTORY_VALUATION = 'inventory_valuation';
 
+    /** Ornaments (imitation / fashion jewellery sold by the piece): their stock at cost. docs/jewellery/15_ORNAMENTS.md */
+    public const ORNAMENT_INVENTORY = 'ornament_inventory';
+
     public const MORTGAGE_LOANS_RECEIVABLE = 'mortgage_loans_receivable';
 
     public const MORTGAGE_INTEREST_RECEIVABLE = 'mortgage_interest_receivable';
@@ -95,6 +98,8 @@ final class ChartOfAccountsTemplate
 
     // --- income
     public const SALES_GOLD_JEWELLERY = 'sales_gold_jewellery';
+
+    public const SALES_ORNAMENTS = 'sales_ornaments';
 
     public const MAKING_CHARGE_INCOME = 'making_charge_income';
 
@@ -210,6 +215,7 @@ final class ChartOfAccountsTemplate
             ['1210', self::OLD_GOLD_STOCK, $A, $G, 'Old Gold Stock', 'পুরাতন স্বর্ণ মজুদ', null, false],
             ['1220', self::FINISHED_JEWELLERY_GOLD, $A, $G, 'Finished Jewellery Stock (Gold Content)', 'তৈরি গহনা মজুদ (স্বর্ণের পরিমাণ)', null, false],
             ['1230', self::INVENTORY_VALUATION, $A, $M, 'Jewellery Inventory Valuation', 'গহনা মজুদের মূল্য', null, false],
+            ['1235', self::ORNAMENT_INVENTORY, $A, $M, 'Ornament Inventory (at cost)', 'অর্নামেন্টস মজুদের মূল্য', null, false],
             ['1240', self::GOLD_IN_TRANSIT, $A, $G, 'Gold in Transit between branches', 'শাখার মধ্যে স্থানান্তরিত স্বর্ণ', null, false],
             ['1300', self::KARIGAR_GOLD, $A, $G, 'Gold with Karigar', 'কারিগরের কাছে স্বর্ণ', PartyType::Karigar, false],
             ['1400', self::MORTGAGE_LOANS_RECEIVABLE, $A, $M, 'Mortgage Loans Receivable (Principal)', 'বন্ধকী ঋণ পাওনা (আসল)', PartyType::Customer, false],
@@ -232,6 +238,7 @@ final class ChartOfAccountsTemplate
 
             // ---------------------------------------------------------------- 4xxx income
             ['4010', self::SALES_GOLD_JEWELLERY, $I, $M, 'Sales - Gold Jewellery', 'বিক্রয় - স্বর্ণালংকার', null, false],
+            ['4015', self::SALES_ORNAMENTS, $I, $M, 'Sales - Ornaments', 'বিক্রয় - অর্নামেন্টস', null, false],
             ['4020', self::MAKING_CHARGE_INCOME, $I, $M, 'Making Charge Income', 'মজুরি আয় (মেকিং চার্জ)', null, false],
             ['4030', self::MORTGAGE_INTEREST_INCOME, $I, $M, 'Mortgage Interest Income', 'বন্ধকী সুদ আয়', null, false],
             ['4040', self::OLD_GOLD_GAIN_LOSS, $I, $M, 'Old Gold Gain/(Loss)', 'পুরাতন স্বর্ণে লাভ/(ক্ষতি)', null, false],

@@ -65,6 +65,18 @@ const plain = (v) => formatPlain(v, { lang: lang.value });
             </section>
         </div>
 
+        <section v-if="report.ornaments" class="zj-card rp-sec">
+            <h2>{{ t('orn.report.sales') }} <span class="zj-muted zj-num">{{ money(report.ornaments.totals.line_total) }}</span></h2>
+            <p v-if="!report.ornaments.by_category.length" class="zj-empty">{{ t('reports.empty') }}</p>
+            <div v-else class="zj-tablewrap"><table class="zj-table">
+                <thead><tr><th>{{ t('orn.category') }}</th><th class="r">{{ t('orn.report.lines') }}</th><th class="r">{{ t('orn.totals.pieces') }}</th><th class="r">{{ t('reports.discount') }}</th><th class="r">{{ t('reports.vat') }}</th><th class="r">{{ t('reports.grandTotal') }}</th></tr></thead>
+                <tbody>
+                    <tr v-for="r in report.ornaments.by_category" :key="r.category"><td>{{ r.category || '—' }}</td><td class="r zj-num">{{ plain(r.lines) }}</td><td class="r zj-num">{{ plain(r.quantity) }}</td><td class="r zj-num">{{ money(r.line_discount) }}</td><td class="r zj-num">{{ money(r.tax) }}</td><td class="r zj-num">{{ money(r.line_total) }}</td></tr>
+                    <tr class="rp-total"><td>{{ t('reports.total') }}</td><td class="r zj-num">{{ plain(report.ornaments.totals.lines) }}</td><td class="r zj-num">{{ plain(report.ornaments.totals.quantity) }}</td><td class="r zj-num">{{ money(report.ornaments.totals.line_discount) }}</td><td class="r zj-num">{{ money(report.ornaments.totals.tax) }}</td><td class="r zj-num">{{ money(report.ornaments.totals.line_total) }}</td></tr>
+                </tbody>
+            </table></div>
+        </section>
+
         <section class="zj-card rp-sec">
             <h2>{{ t('reports.invoices') }}</h2>
             <p v-if="!report.invoices.length" class="zj-empty">{{ t('reports.empty') }}</p>
@@ -96,4 +108,5 @@ const plain = (v) => formatPlain(v, { lang: lang.value });
 <style scoped>
 .rp-sec { margin-top: 16px; }
 .rp-sec h2 { font-size: 15px; margin: 12px 16px 8px; }
+.rp-total td { font-weight: 600; }
 </style>

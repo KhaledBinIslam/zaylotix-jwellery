@@ -101,7 +101,7 @@ class LedgerDatabaseGuaranteesTest extends LedgerTestCase
         // a never-used business's reference rows are removed in one statement (Admin\ShopController::destroy):
         // the chart has no self-referencing foreign key that could trip that delete
         [$fresh] = $this->business();
-        $this->assertSame(44, DB::table('accounts')->where('shop_id', $fresh->id)->count());
+        $this->assertSame(46, DB::table('accounts')->where('shop_id', $fresh->id)->count());
         DB::table('accounts')->where('shop_id', $fresh->id)->delete();
         $this->assertSame(0, DB::table('accounts')->where('shop_id', $fresh->id)->count());
     }

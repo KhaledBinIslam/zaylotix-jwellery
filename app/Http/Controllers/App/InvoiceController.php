@@ -127,7 +127,7 @@ class InvoiceController extends Controller
 
     private function find(int $id): Invoice
     {
-        return $this->visible()->with(['lines', 'payments', 'party', 'branch:id,name', 'creator:id,name', 'canceller:id,name'])->findOrFail($id);
+        return $this->visible()->with(['lines', 'ornamentLines', 'payments', 'party', 'branch:id,name', 'creator:id,name', 'canceller:id,name'])->findOrFail($id);
     }
 
     private function snapshot(Invoice $i): array
@@ -154,6 +154,11 @@ class InvoiceController extends Controller
                 'gold_value' => $l->gold_value, 'wastage_amount' => $l->wastage_value_amount, 'making_charge' => $l->making_charge,
                 'stone_charge' => $l->stone_charge, 'line_discount' => $l->line_discount, 'taxable' => $l->taxable, 'tax' => $l->tax,
                 'line_total' => $l->line_total,
+            ])->values(),
+            'ornament_lines' => $i->ornamentLines->map(fn (\App\Models\InvoiceOrnamentLine $o) => [
+                'id' => $o->id, 'code' => $o->code, 'name' => $o->name, 'category' => $o->category, 'quantity' => $o->quantity,
+                'unit_price' => $o->unit_price, 'price_source' => $o->price_source, 'subtotal' => $o->subtotal, 'line_discount' => $o->line_discount,
+                'tax' => $o->tax, 'line_total' => $o->line_total,
             ])->values(),
             'payments' => $i->payments->map(fn (InvoicePayment $p) => ['id' => $p->id, 'method' => $p->method, 'amount' => $p->amount, 'reference' => $p->reference])->values(),
             // paid_total = money (the payments above) + old gold taken in exchange; both from stored rows only

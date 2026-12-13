@@ -25,6 +25,7 @@ export const NAV = [
         group: 'rates', items: [
             { key: 'rates', label: 'nav.rates', route: 'app.rates.index', icon: 'coins', perm: 'rates.view', active: 'app.rates.*', mobile: true },
             { key: 'calculator', label: 'nav.calculator', route: 'app.calculator.index', icon: 'calc', perm: 'calculator.use', active: 'app.calculator.*', mobile: true },
+            { key: 'converter', label: 'nav.converter', route: 'app.converter.index', icon: 'flask', perm: 'calculator.use', active: 'app.converter.*' },
         ],
     },
     {
@@ -38,6 +39,7 @@ export const NAV = [
     {
         group: 'stock', items: [
             { key: 'items', label: 'nav.items', route: 'app.items.index', icon: 'gem', perm: 'inventory.view', active: 'app.items.*', mobile: true },
+            { key: 'ornaments', label: 'nav.ornaments', route: 'app.ornaments.index', icon: 'gift', perm: 'inventory.view', feature: 'ornaments', active: 'app.ornaments.*' },
             { key: 'stockAudit', label: 'nav.stockAudit', route: 'app.stockAudits.index', icon: 'clipboard', perm: 'inventory.audit', active: 'app.stockAudits.*' },
             { key: 'transfers', label: 'nav.transfers', route: 'app.transfers.index', icon: 'truck', perm: 'inventory.transfer', active: 'app.transfers.*' },
         ],

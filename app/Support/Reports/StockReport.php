@@ -84,6 +84,8 @@ final class StockReport
             'sold' => $soldTotal,
             'sold_by_purity' => $soldByPurity,
             'reconciliation' => self::reconcile($s, $byPurity, $total['fine_weight'], $today),
+            // ornaments in hand (docs/jewellery/15_ORNAMENTS.md); null when the business has no ornaments
+            'ornaments' => OrnamentReport::stock($s, $today),
         ];
     }
 
@@ -143,6 +145,7 @@ final class StockReport
             ['sold_in_period', array_merge(['purity'], $wh), array_merge(array_map(fn ($r) => array_merge([$r['purity']], $w($r)), $d['sold_by_purity']), [array_merge(['total'], $w($d['sold']))])],
             ['reconciliation_'.$rec['account_code'], ['purity', 'stock_fine_g', 'ledger_fine_g', 'difference_g'],
                 array_merge(array_map(fn ($r) => [$r['purity'], $r['stock_fine'], $r['ledger_fine'], $r['difference']], $rec['by_purity']), [['total', $rec['stock_fine'], $rec['ledger_fine'], $rec['difference']]])],
+            ...OrnamentReport::stockCsv($d['ornaments'] ?? null),
         ];
     }
 }

@@ -6,6 +6,9 @@ use App\Models\Account;
 use App\Models\GoldRate;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\InvoiceOrnamentLine;
+use App\Models\OrnamentProduct;
+use App\Support\Ornaments\OrnamentService;
 use App\Models\InvoicePayment;
 use App\Models\Item;
 use App\Models\Party;
@@ -85,11 +88,22 @@ final class InvoiceService
     {
         $shop = self::shop();
         $rows = $input['items'] ?? null;
-        if (! is_array($rows) || $rows === []) {
+        $ornRows = $input['ornaments'] ?? null;
+        if ($ornRows !== null && ! is_array($ornRows)) {
+            self::fail('ornaments', 'cart_empty');
+        }
+        $ornRows = array_values((array) $ornRows);
+        if ($rows === null && $ornRows !== []) {
+            $rows = [];   // an ornaments-only invoice
+        }
+        if (! is_array($rows) || ($rows === [] && $ornRows === [])) {
             self::fail('items', 'cart_empty');
         }
-        if (count($rows) > self::MAX_LINES) {
+        if (count($rows) + count($ornRows) > self::MAX_LINES) {
             self::fail('items', 'cart_too_big');
+        }
+        if ($ornRows !== [] && ! OrnamentService::enabled($shop)) {
+            self::fail('ornaments', 'ornaments_off');
         }
 
         $taxPolicy = self::taxPolicy($shop);
@@ -203,10 +217,22 @@ final class InvoiceService
             $sum['before_round'] = $sum['before_round']->add($price['grand_total']);
         }
 
+        $ornLines = [];
+        $ornSeen = [];
+        foreach ($ornRows as $i => $row) {
+            $line = self::quoteOrnament($row, $i, $shop, $taxPolicy, $lineRounding, $ornSeen);
+            $ornLines[] = $line;
+            $sum['subtotal'] = $sum['subtotal']->add($line['subtotal']);
+            $sum['discount_total'] = $sum['discount_total']->add($line['line_discount']);
+            $sum['tax_total'] = $sum['tax_total']->add($line['tax']);
+            $sum['before_round'] = $sum['before_round']->add($line['line_total']);
+        }
+
         $grand = $shopRounding->step === null ? $sum['before_round'] : $sum['before_round']->roundToMultiple($shopRounding->step, $shopRounding->stepMode);
 
         return [
             'lines' => $lines,
+            ...($ornLines === [] ? [] : ['ornament_lines' => $ornLines]),
             'totals' => [
                 'subtotal' => $sum['subtotal']->toScale(2),
                 'discount_total' => $sum['discount_total']->toScale(2),
@@ -288,7 +314,8 @@ final class InvoiceService
             }
         }
 
-        $manual = collect($quote['lines'])->contains(fn ($l) => $l['rate_source'] === 'manual');
+        $manual = collect($quote['lines'])->contains(fn ($l) => $l['rate_source'] === 'manual')
+            || collect($quote['ornament_lines'] ?? [])->contains(fn ($l) => $l['price_source'] === 'manual');
         $discounted = ! Decimal::of($t['discount_total'])->isZero();
         if (($manual || $discounted) && ! $by->hasPermission('sales.discount')) {
             self::fail($manual ? 'items' : 'discount', $manual ? 'forbidden_manual_rate' : 'forbidden_discount');
@@ -364,6 +391,17 @@ final class InvoiceService
             ]);
             StockService::markSold(Item::findOrFail($l['item_id']), 'invoice', (string) $invoice->id, $by->id);
         }
+        foreach ($quote['ornament_lines'] ?? [] as $l) {
+            // the stock row is locked here and the quantity re-checked: two tills can never sell the same last piece
+            $cost = OrnamentService::sell($l['product_id'], $l['quantity'], $invoice, $by->id);
+            InvoiceOrnamentLine::create([
+                'invoice_id' => $invoice->id, 'shop_id' => $shop->id, 'product_id' => $l['product_id'], 'code' => $l['code'],
+                'name' => mb_substr((string) $l['name'], 0, 255), 'category' => $l['category'] === null ? null : mb_substr($l['category'], 0, 60),
+                'quantity' => $l['quantity'], 'unit_price' => $l['unit_price'], 'price_source' => $l['price_source'], 'subtotal' => $l['subtotal'],
+                'line_discount' => $l['line_discount'], 'taxable' => $l['taxable'], 'tax' => $l['tax'], 'line_total' => $l['line_total'],
+                'unit_cost' => $cost['unit_cost'], 'cost_total' => $cost['cost_total'],
+            ]);
+        }
         foreach ($payments as $p) {
             InvoicePayment::create(['invoice_id' => $invoice->id, 'shop_id' => $shop->id, 'method' => $p['method'], 'amount' => $p['amount'], 'reference' => $p['reference']]);
         }
@@ -372,7 +410,7 @@ final class InvoiceService
             \App\Support\OldGold\OldGoldService::recordExchange($invoice, $oldGold, $party, $by);
         }
 
-        $invoice->load(['lines', 'payments']);
+        $invoice->load(['lines', 'payments', 'ornamentLines']);
         $journal = (new LedgerService)->post(self::journalFor($invoice, $party), $by->id);
         $invoice->journal_id = (int) $journal->id;
         $invoice->save();
@@ -388,7 +426,7 @@ final class InvoiceService
             'number' => $invoice->number, 'branch_id' => $shop->id, 'party_id' => $party?->id, 'lines' => count($quote['lines']),
             'grand_total' => $invoice->grand_total, 'paid_total' => $invoice->paid_total, 'due_total' => $invoice->due_total,
             'discount_total' => $invoice->discount_total, 'manual_rate' => $manual, 'journal_id' => $invoice->journal_id,
-        ], sensitive: true);
+        ] + (isset($quote['ornament_lines']) ? ['ornament_lines' => count($quote['ornament_lines'])] : []), sensitive: true);
 
         return $invoice;
     }
@@ -426,6 +464,14 @@ final class InvoiceService
         }
         $draft = self::creditIf($draft, $acc(T::SALES_GOLD_JEWELLERY), $sales);
         $draft = self::creditIf($draft, $acc(T::MAKING_CHARGE_INCOME), $making);
+        // ornaments (docs/jewellery/15_ORNAMENTS.md): nothing is added for a gold-only invoice, so its journal is unchanged
+        $ornSales = Decimal::zero();
+        $ornCost = Decimal::zero();
+        foreach ($invoice->ornamentLines as $o) {
+            $ornSales = $ornSales->add((string) $o->subtotal);
+            $ornCost = $ornCost->add((string) $o->cost_total);
+        }
+        $draft = self::creditIf($draft, $acc(T::SALES_ORNAMENTS), $ornSales);
         $discount = Decimal::of((string) $invoice->discount_total);
         if ($discount->isPositive()) {
             $draft = $draft->debit($acc(T::DISCOUNTS_GIVEN), $discount->toScale(2));
@@ -440,6 +486,9 @@ final class InvoiceService
         if ($cost->isPositive()) {
             $draft = $draft->debit($acc(T::COST_OF_GOODS_SOLD), $cost->toScale(2))->credit($acc(T::INVENTORY_VALUATION), $cost->toScale(2));
         }
+        if ($ornCost->isPositive()) {
+            $draft = $draft->debit($acc(T::COST_OF_GOODS_SOLD), $ornCost->toScale(2), null, 'ornaments')->credit($acc(T::ORNAMENT_INVENTORY), $ornCost->toScale(2));
+        }
 
         foreach ($invoice->lines as $l) {
             $draft = $draft
@@ -448,6 +497,56 @@ final class InvoiceService
         }
 
         return \App\Support\OldGold\OldGoldService::addExchangeTo($draft, $invoice);
+    }
+
+    /**
+     * One ornament line, priced by the server: unit price = the product's stored sale_price (or a manual `price`, which
+     * issue() allows only with sales.discount); subtotal = unit × qty; discount ≤ subtotal; VAT = the shop's rate on
+     * (subtotal − discount) whatever the VAT base setting says (an ornament has no gold value: its whole price is taxable);
+     * line total = subtotal − discount + VAT. The quantity must be in stock at the acting branch (re-checked under lock).
+     */
+    private static function quoteOrnament(mixed $row, int $i, Shop $shop, $taxPolicy, RoundingPolicy $lineRounding, array &$seen): array
+    {
+        $id = is_array($row) ? filter_var($row['product_id'] ?? null, FILTER_VALIDATE_INT) : false;
+        if (! $id || $id < 1) {
+            self::fail("ornaments.{$i}", 'ornament_missing');
+        }
+        if (isset($seen[$id])) {
+            self::fail("ornaments.{$i}", 'ornament_twice');
+        }
+        $seen[$id] = true;
+        $qtyRaw = $row['quantity'] ?? null;
+        $qty = (is_int($qtyRaw) || (is_string($qtyRaw) && preg_match('/^\d{1,7}$/', trim($qtyRaw)))) ? (int) $qtyRaw : 0;
+        if ($qty < 1 || $qty > OrnamentService::MAX_QTY) {
+            self::fail("ornaments.{$i}.quantity", 'quantity_invalid');
+        }
+        $p = OrnamentProduct::withoutGlobalScopes()->where('business_id', $shop->businessRootId())->whereKey($id)->first();
+        if (! $p || ! $p->is_active) {
+            self::fail("ornaments.{$i}", 'ornament_missing');
+        }
+        $available = OrnamentService::quantityAt($p->id, $shop->id);
+        if ($qty > $available) {
+            self::fail("ornaments.{$i}.quantity", 'ornament_not_enough', ['code' => $p->code, 'available' => (string) $available]);
+        }
+        $manual = self::optionalMoney($row['price'] ?? null, "ornaments.{$i}.price");
+        if ($manual !== null && ! Decimal::of($manual)->isPositive()) {
+            self::fail("ornaments.{$i}.price", 'rate_invalid');
+        }
+        $unit = Decimal::of($manual ?? (string) $p->sale_price);
+        $subtotal = $unit->mul($qty);
+        $discount = Decimal::of(self::optionalMoney($row['discount'] ?? null, "ornaments.{$i}.discount") ?? '0');
+        if ($discount->gt($subtotal)) {
+            self::fail("ornaments.{$i}.discount", 'discount_too_big', ['tag' => $p->code]);
+        }
+        $taxable = $taxPolicy->isZeroRated() ? Decimal::zero() : $subtotal->sub($discount);
+        $tax = $taxPolicy->isZeroRated() ? Decimal::zero() : $taxable->percent($taxPolicy->ratePercent, 2, $lineRounding->moneyMode);
+
+        return [
+            'product_id' => $p->id, 'code' => $p->code, 'name' => $p->name_bn ?: ($p->name_en ?: $p->code), 'category' => $p->category,
+            'quantity' => $qty, 'unit_price' => $unit->toScale(2), 'price_source' => $manual === null ? 'stored' : 'manual',
+            'subtotal' => $subtotal->toScale(2), 'line_discount' => $discount->toScale(2), 'taxable' => $taxable->toScale(2),
+            'tax' => $tax->toScale(2), 'line_total' => $subtotal->sub($discount)->add($tax)->toScale(2),
+        ];
     }
 
     // ================================================================== cancel
@@ -477,6 +576,9 @@ final class InvoiceService
                 $reversal = (new LedgerService)->reverse((int) $locked->journal_id, new DateTimeImmutable('now', new DateTimeZone('Asia/Dhaka')), "Cancel invoice {$locked->number}: {$reason}", $by->id);
                 foreach ($locked->lines as $line) {
                     StockService::markReturned(Item::withoutGlobalScopes()->findOrFail($line->item_id), 'invoice', (string) $locked->id, $by->id);
+                }
+                foreach ($locked->ornamentLines as $oline) {
+                    OrnamentService::restore($oline, $locked, $by->id);
                 }
 
                 \App\Support\OldGold\OldGoldService::cancelWithInvoice($locked, (int) $reversal->id, $reason, $by);

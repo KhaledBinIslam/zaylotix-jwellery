@@ -47,6 +47,8 @@ final class SalesReport
             'invoices' => $rows,
             'cancelled' => self::rows($cancelled, $names, true),
             'cancelled_totals' => self::money($cancelledTotals) + ['count' => (int) $cancelledTotals->n],
+            // ornament lines (docs/jewellery/15_ORNAMENTS.md); null when the business has no ornaments. Invoice totals above include them.
+            'ornaments' => OrnamentReport::sales($s),
         ];
     }
 
@@ -120,6 +122,7 @@ final class SalesReport
                 array_map(fn ($r) => array_merge([$r['number'], $r['date'], $r['branch'], $r['party'], $r['seller'], $r['journal_id']], $m($r)), $d['invoices'])],
             ['cancelled', array_merge(['number', 'date', 'branch', 'customer', 'journal_id', 'cancel_journal_id', 'reason'], $mh),
                 array_map(fn ($r) => array_merge([$r['number'], $r['date'], $r['branch'], $r['party'], $r['journal_id'], $r['cancel_journal_id'], $r['cancel_reason']], $m($r)), $d['cancelled'])],
+            ...OrnamentReport::salesCsv($d['ornaments'] ?? null),
         ];
     }
 }

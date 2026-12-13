@@ -14,7 +14,7 @@ import { cleanNumberInput, formatGrams, formatMoney } from '@/support/format';
  * changed meanwhile the server answers 409 with the fresh quote, which is shown for review.
  * A keyboard-wedge barcode scanner simply types into the search box and presses Enter.
  */
-const props = defineProps({ methods: Array, rates: Array, can: Object, oldGold: { type: Object, default: null } });
+const props = defineProps({ methods: Array, rates: Array, can: Object, oldGold: { type: Object, default: null }, ornaments: { type: Boolean, default: false } });
 const { t, lang } = useI18n();
 const money = (v) => formatMoney(v, { scale: 2, lang: lang.value });
 
@@ -49,6 +49,34 @@ function add(item) {
     search.value = ''; matches.value = []; searched.value = false;
 }
 function remove(i) { cart.value.splice(i, 1); }
+
+// ---------------------------------------------------------------- ornaments (sold by the piece; only with the feature)
+const ornCart = ref([]); // [{ id, code, name, available, quantity: '1', discount: '', price: '' }]
+const ornSearch = ref('');
+const ornMatches = ref([]);
+const ornSearched = ref(false);
+async function findOrnament() {
+    const q = ornSearch.value.trim();
+    if (!q) return;
+    try {
+        const { data } = await window.axios.get(route('app.ornaments.lookup'), { params: { q } });
+        ornSearched.value = true;
+        ornMatches.value = data.products.filter((p) => p.quantity > 0);
+        if (data.exact && ornMatches.value.length === 1) { addOrnament(ornMatches.value[0]); }
+    } catch { notice.value = t('pos.error'); }
+}
+function addOrnament(p) {
+    if (!ornCart.value.some((l) => l.id === p.id)) ornCart.value.push({ id: p.id, code: p.code, name: p.name, available: p.quantity, quantity: '1', discount: '', price: '' });
+    ornSearch.value = ''; ornMatches.value = []; ornSearched.value = false;
+}
+function removeOrnament(i) { ornCart.value.splice(i, 1); }
+function wholeNumber(target, key, event) {
+    const cleaned = cleanNumberInput(event.target.value).replace(/[^0-9]/g, '');
+    if (cleaned !== event.target.value) event.target.value = cleaned;
+    target[key] = cleaned;
+}
+const ornLineOf = (id) => quote.value?.ornament_lines?.find((l) => l.product_id === id) || null;
+const ornErr = (i) => { const e = errors.value; return (e[`ornaments.${i}`] || e[`ornaments.${i}.quantity`] || e[`ornaments.${i}.discount`] || e[`ornaments.${i}.price`] || [])[0] || ''; };
 function numberField(target, key, event) {
     const cleaned = cleanNumberInput(event.target.value);
     if (cleaned !== event.target.value) event.target.value = cleaned;
@@ -68,13 +96,14 @@ function pickCustomer(c) { party.value = c; customers.value = []; customerQ.valu
 // ---------------------------------------------------------------- quote (server only, debounced)
 const payload = () => ({
     items: cart.value.map((l) => ({ item_id: l.id, discount: props.can.discount ? l.discount : '', rate: props.can.discount ? l.rate : '' })),
+    ...(ornCart.value.length ? { ornaments: ornCart.value.map((l) => ({ product_id: l.id, quantity: l.quantity, discount: props.can.discount ? l.discount : '', price: props.can.discount ? l.price : '' })) } : {}),
     payments: payments.value.filter((p) => p.amount !== ''),
     ...(oldLines.value.length ? { old_gold: { lines: oldLines.value } } : {}),
 });
 let timer = null;
 let seq = 0;
 async function requote() {
-    if (!cart.value.length) { quote.value = null; errors.value = {}; return; }
+    if (!cart.value.length && !ornCart.value.length) { quote.value = null; errors.value = {}; return; }
     const mine = ++seq;
     busy.quote = true;
     try {
@@ -87,7 +116,7 @@ async function requote() {
         errors.value = e.response?.status === 422 ? e.response.data.errors || {} : { _: [t('pos.error')] };
     } finally { if (mine === seq) busy.quote = false; }
 }
-watch([cart, payments, oldLines], () => { clearTimeout(timer); timer = setTimeout(requote, 350); }, { deep: true });
+watch([cart, ornCart, payments, oldLines], () => { clearTimeout(timer); timer = setTimeout(requote, 350); }, { deep: true });
 onBeforeUnmount(() => clearTimeout(timer));
 
 const totals = computed(() => quote.value?.totals || null);
@@ -155,7 +184,7 @@ async function submit() {
                     </ul>
                     <p v-else-if="searched" class="zj-muted">{{ t('pos.noMatch') }}</p>
 
-                    <p v-if="!cart.length" class="zj-empty">{{ t('pos.cartEmpty') }}</p>
+                    <p v-if="!cart.length && !ornCart.length" class="zj-empty">{{ t('pos.cartEmpty') }}</p>
                     <div v-for="(l, i) in cart" :key="l.id" class="pos-line">
                         <div class="pos-row">
                             <div><b class="zj-num">{{ l.tag_no }}</b> {{ l.name || '' }} <span class="zj-muted">{{ l.purity }}</span></div>
@@ -173,6 +202,39 @@ async function submit() {
                         <p v-if="errors[`items.${i}`] || errors[`items.${i}.discount`] || errors[`items.${i}.rate`]" class="zj-err">{{ (errors[`items.${i}`] || errors[`items.${i}.discount`] || errors[`items.${i}.rate`])[0] }}</p>
                     </div>
                 </div>
+
+                <template v-if="ornaments">
+                    <div class="zj-card-h">{{ t('orn.pos.section') }}</div>
+                    <div class="zj-card-b">
+                        <form class="zj-field" role="search" @submit.prevent="findOrnament">
+                            <label for="pos-orn-q">{{ t('orn.pos.search') }}</label>
+                            <div class="pos-row">
+                                <input id="pos-orn-q" v-model="ornSearch" type="search" autocomplete="off" :placeholder="t('orn.pos.search')">
+                                <button class="zj-btn" type="submit">{{ t('orn.pos.find') }}</button>
+                            </div>
+                        </form>
+                        <ul v-if="ornMatches.length" class="pos-list">
+                            <li v-for="m in ornMatches" :key="m.id"><button type="button" class="zj-btn zj-btn--sm" @click="addOrnament(m)"><span class="zj-num">{{ m.code }}</span> {{ m.name }} · {{ money(m.sale_price) }} · {{ t('orn.pos.available', { n: m.quantity }) }}</button></li>
+                        </ul>
+                        <p v-else-if="ornSearched" class="zj-muted">{{ t('orn.pos.noMatch') }}</p>
+                        <div v-for="(l, i) in ornCart" :key="`o${l.id}`" class="pos-line">
+                            <div class="pos-row">
+                                <div><b class="zj-num">{{ l.code }}</b> {{ l.name }} <span class="zj-muted">{{ t('orn.pos.available', { n: l.available }) }}</span></div>
+                                <button type="button" class="zj-btn zj-btn--sm" @click="removeOrnament(i)">{{ t('pos.remove') }}</button>
+                            </div>
+                            <div class="pos-row">
+                                <label class="zj-field">{{ t('orn.qty') }}<input :value="l.quantity" inputmode="numeric" @input="wholeNumber(l, 'quantity', $event)"></label>
+                                <template v-if="can.discount">
+                                    <label class="zj-field">{{ t('pos.lineDiscount') }}<input :value="l.discount" inputmode="decimal" @input="numberField(l, 'discount', $event)"></label>
+                                    <label class="zj-field">{{ t('orn.pos.priceOverride') }}<input :value="l.price" inputmode="decimal" @input="numberField(l, 'price', $event)"></label>
+                                </template>
+                            </div>
+                            <p v-if="ornLineOf(l.id)" class="zj-num">{{ t('orn.pos.unitPrice') }} {{ money(ornLineOf(l.id).unit_price) }} × {{ ornLineOf(l.id).quantity }} = {{ money(ornLineOf(l.id).subtotal) }}<template v-if="/[1-9]/.test(ornLineOf(l.id).line_discount)"> − {{ money(ornLineOf(l.id).line_discount) }}</template><template v-if="/[1-9]/.test(ornLineOf(l.id).tax)"> · {{ t('sales.tax') }} {{ money(ornLineOf(l.id).tax) }}</template> → <b>{{ money(ornLineOf(l.id).line_total) }}</b></p>
+                            <p v-if="ornErr(i)" class="zj-err">{{ ornErr(i) }}</p>
+                        </div>
+                        <p v-if="errors.ornaments" class="zj-err">{{ errors.ornaments[0] }}</p>
+                    </div>
+                </template>
             </section>
 
             <section class="zj-card">
@@ -222,7 +284,7 @@ async function submit() {
                             <tr><th>{{ t('sales.due') }}</th><th class="r zj-num">{{ money(totals.due_total) }}</th></tr>
                         </tbody>
                     </table>
-                    <p v-if="firstError && !Object.keys(errors).some((k) => k.startsWith('items.') || k === 'payments' || k === 'party_id')" class="zj-err">{{ firstError }}</p>
+                    <p v-if="firstError && !Object.keys(errors).some((k) => k.startsWith('items.') || k.startsWith('ornaments.') || k === 'payments' || k === 'party_id')" class="zj-err">{{ firstError }}</p>
                     <p v-if="blocker" class="zj-alert is-warn">{{ blocker }}</p>
                     <p v-if="notice" class="zj-alert is-warn" role="alert">{{ notice }}</p>
                     <button type="button" class="zj-btn zj-btn--primary zj-btn--block" :disabled="!totals || !!blocker || busy.submit || busy.quote" @click="submit">{{ busy.submit ? t('pos.submitting') : t('pos.submit') }}</button>

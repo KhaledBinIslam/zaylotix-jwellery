@@ -41,7 +41,7 @@ async function cancel() {
 
         <p v-if="invoice.status === 'cancelled'" class="zj-alert is-warn">{{ t('invoices.cancelledBy', { name: invoice.cancelled_by || '—', at: plain(invoice.cancelled_at), reason: invoice.cancel_reason }) }}</p>
 
-        <section class="zj-card">
+        <section v-if="invoice.lines.length" class="zj-card">
             <div class="zj-card-h">{{ t('invoices.lines') }}</div>
             <div class="zj-tablewrap">
                 <table class="zj-table">
@@ -59,6 +59,26 @@ async function cancel() {
                             <td class="r zj-num">{{ money(l.line_discount) }}</td>
                             <td class="r zj-num">{{ money(l.tax) }}</td>
                             <td class="r zj-num"><b>{{ money(l.line_total) }}</b></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section v-if="invoice.ornament_lines?.length" class="zj-card">
+            <div class="zj-card-h">{{ t('orn.inv.section') }}</div>
+            <div class="zj-tablewrap">
+                <table class="zj-table">
+                    <thead><tr><th>{{ t('sales.item') }}</th><th class="r">{{ t('orn.inv.qty') }}</th><th class="r">{{ t('orn.inv.unit') }}</th><th class="r">{{ t('sales.subtotal') }}</th><th class="r">{{ t('sales.discount') }}</th><th class="r">{{ t('sales.tax') }}</th><th class="r">{{ t('sales.lineTotal') }}</th></tr></thead>
+                    <tbody>
+                        <tr v-for="o in invoice.ornament_lines" :key="`o${o.id}`">
+                            <td><b class="zj-num">{{ o.code }}</b> {{ o.name }}<span v-if="o.category" class="zj-muted" style="display:block">{{ o.category }}</span></td>
+                            <td class="r zj-num">{{ plain(String(o.quantity)) }}</td>
+                            <td class="r zj-num">{{ money(o.unit_price) }}<span v-if="o.price_source === 'manual'" class="zj-muted" style="display:block">{{ t('orn.inv.manual') }}</span></td>
+                            <td class="r zj-num">{{ money(o.subtotal) }}</td>
+                            <td class="r zj-num">{{ money(o.line_discount) }}</td>
+                            <td class="r zj-num">{{ money(o.tax) }}</td>
+                            <td class="r zj-num"><b>{{ money(o.line_total) }}</b></td>
                         </tr>
                     </tbody>
                 </table>

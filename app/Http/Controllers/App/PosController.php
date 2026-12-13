@@ -40,6 +40,8 @@ class PosController extends Controller
             'rates' => $rates,
             // Module 5: the old-gold exchange section (purities with today's rate, the shop's deduction %)
             'oldGold' => $user->hasPermission('oldgold.manage') ? OldGoldController::formProps() : null,
+            // ornaments sold by the piece: the section appears only when the shop has the feature
+            'ornaments' => \App\Support\Ornaments\OrnamentService::enabled($shop),
             'can' => [
                 'discount' => $user->hasPermission('sales.discount'),
                 'credit' => $user->hasPermission('sales.credit'),
@@ -80,13 +82,13 @@ class PosController extends Controller
 
     public function quote(Request $request): JsonResponse
     {
-        return response()->json(InvoiceService::quoteWithPayments($request->only(['items', 'payments', 'old_gold'])));
+        return response()->json(InvoiceService::quoteWithPayments($request->only(['items', 'ornaments', 'payments', 'old_gold'])));
     }
 
     public function issue(Request $request): JsonResponse
     {
         try {
-            $invoice = InvoiceService::issue($request->only(['client_uuid', 'items', 'payments', 'party_id', 'expected_total', 'old_gold']), $this->user());
+            $invoice = InvoiceService::issue($request->only(['client_uuid', 'items', 'ornaments', 'payments', 'party_id', 'expected_total', 'old_gold']), $this->user());
         } catch (StaleQuoteException $e) {
             return response()->json(['message' => $e->getMessage(), 'stale' => true, 'quote' => $e->quote], 409);
         }

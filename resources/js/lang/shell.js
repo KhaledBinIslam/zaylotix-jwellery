@@ -16,6 +16,8 @@ export default {
     'nav.home': { bn: 'হোম', en: 'Home' },
     'nav.rates': { bn: 'সোনা ও রুপার রেট', en: 'Gold & silver rates' },
     'nav.calculator': { bn: 'স্বর্ণ ক্যালকুলেটর', en: 'Gold calculator' },
+    'nav.converter': { bn: 'ক্যারেট কনভার্টার', en: 'Karat converter' },
+    'nav.ornaments': { bn: 'অর্নামেন্টস স্টক', en: 'Ornament stock' },
     'nav.pos': { bn: 'বিক্রি (POS)', en: 'Sell (POS)' },
     'nav.invoices': { bn: 'ইনভয়েস', en: 'Invoices' },
     'nav.oldGold': { bn: 'পুরাতন স্বর্ণ', en: 'Old gold' },

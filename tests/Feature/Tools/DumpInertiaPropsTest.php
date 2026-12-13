@@ -55,6 +55,7 @@ class DumpInertiaPropsTest extends TestCase
             'App_Home' => ['owner', '/app/home'],
             'App_Rates_Index' => ['owner', '/app/rates'],
             'App_Calculator_Index' => ['owner', '/app/calculator'],
+            'App_Converter_Index' => ['owner', '/app/converter'],
             'App_Staff_Index' => ['owner', '/app/staff'],
             'App_Settings_Index' => ['owner', '/app/settings'],
             'App_Activity_Index' => ['owner', '/app/activity'],
